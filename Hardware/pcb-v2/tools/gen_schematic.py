@@ -9,7 +9,7 @@ net label, so the netlist is explicit and easy to check (see check_netlist.py); 
 on the sheet is only a rough starting point, for tidying in the KiCad GUI.
 
 The IN-12 tube symbol is defined here (there is no standard one). Its footprint,
-`nixies-us:IN-12`, comes from a third-party library that must be installed locally.
+`nixies-us:nixies-us-IN-12`, comes from a third-party library that must be installed locally.
 """
 import os
 import shutil
@@ -58,7 +58,7 @@ def tube_symbol():
             ['exclude_from_sim', 'no'], ['in_bom', 'yes'], ['on_board', 'yes'],
             ['property', S('Reference'), S('NX'), ['at', '0', '15.24', '0'], eff],
             ['property', S('Value'), S('IN-12'), ['at', '0', '-15.24', '0'], eff],
-            ['property', S('Footprint'), S('nixies-us:IN-12'), ['at', '0', '0', '0'], hid],
+            ['property', S('Footprint'), S('nixies-us:nixies-us-IN-12'), ['at', '0', '0', '0'], hid],
             ['property', S('Datasheet'), S(''), ['at', '0', '0', '0'], hid],
             ['property', S('Description'), S('IN-12 nixie tube: anode, cathodes 0-9, left decimal point'),
              ['at', '0', '0', '0'], hid],
@@ -114,8 +114,12 @@ def build():
     # ---- high-voltage module and test points
     add('J2', 'Connector_Generic', 'Conn_01x04', 'HV module (TBD)',
         'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
-        {'1': '+5V', '2': 'GND', '3': 'HV', '4': 'GND'}, 60, 100,
+        {'1': 'HVIN', '2': 'GND', '3': 'HV', '4': 'GND'}, 60, 100,
         'Plug-in 5 V to ~180 V module: 1 +5V, 2 GND, 3 HV out, 4 GND (pinout TBD)')
+    add('JP1', 'Connector_Generic', 'Conn_01x02', 'HV module power (fit jumper)',
+        'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {'1': '+5V', '2': 'HVIN'}, 230, 100,
+        'Fit a jumper to power the module from +5V. Remove it to measure the module current, or to feed pin 2 '
+        'from a separate 5-9 V supply')
     add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HV_FP, {'1': 'HV', '2': 'GND'}, 110, 100)
     for i, (ref, net) in enumerate([('TP1', 'HV'), ('TP2', '+5V'), ('TP3', 'GND')]):
         add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm',
@@ -162,9 +166,9 @@ def build():
             tn = {str(dig): 'K%s%d' % (p, dig) for dig in range(10)}
             tn['A'] = 'ANODE_NX%d' % n
             tn['LHDP'] = None
-            add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:IN-12', tn,
+            add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn,
                 40 + 65 * (n - 1), 390, '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
-            add('RA%d' % n, 'Device', 'R', '15k 0.5W (anode)', R_HV_FP,
+            add('RA%d' % n, 'Device', 'R', '12k 0.5W (anode, tune on the bench)', R_HV_FP,
                 {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n}, 40 + 65 * (n - 1), 440)
 
     # ---- LED backlight: 6 common-anode RGB LEDs, one shared switch per colour
@@ -356,6 +360,28 @@ def generate(outdir):
 _tube = None
 
 
+NIXIE_MOD = os.environ.get('NIXIE_MOD', os.path.expanduser(
+    '~/Documents/Development/Eagle-and-KiCAD-Nixie-Libs/nixies-us.mod'))
+
+
+def check_tube_footprint():
+    """If the third-party library is installed, check the module exists and its pads match the symbol's pins."""
+    if not os.path.exists(NIXIE_MOD):
+        return ['nixies-us.mod not found at %s (set NIXIE_MOD); tube footprint not verified' % NIXIE_MOD]
+    text = open(NIXIE_MOD, errors='replace').read()
+    name = 'nixies-us-IN-12'
+    start = text.find('$MODULE %s\n' % name)
+    if start < 0:
+        return ['footprint %s not found in %s' % (name, NIXIE_MOD)]
+    body = text[start:text.index('$EndMODULE', start)]
+    pads = {line.split()[1].strip('"') for line in body.splitlines() if line.startswith('Sh ')}
+    pins = {p['number'] for p in lib.pins(_tube)}
+    problems = []
+    if pins - pads:
+        problems.append('symbol pins with no footprint pad: %s' % sorted(pins - pads))
+    return problems
+
+
 def check_footprints():
     """Every footprint (except third-party ones) must exist in KiCad's standard libraries."""
     missing = []
@@ -374,6 +400,10 @@ if __name__ == '__main__':
     path = generate(os.path.abspath(out))
     miss = check_footprints()
     print('wrote', path, '(%d components)' % len(COMPONENTS))
+    for problem in check_tube_footprint():
+        print('tube footprint:', problem)
+        if 'not verified' not in problem:
+            miss.append(problem)
     if miss:
         print('MISSING FOOTPRINTS:', miss)
         sys.exit(1)

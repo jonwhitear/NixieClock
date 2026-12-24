@@ -950,6 +950,164 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R"
 			(pin_numbers
 				(hide yes)
@@ -3581,7 +3739,7 @@
 					)
 				)
 			)
-			(property "Footprint" "nixies-us:IN-12"
+			(property "Footprint" "nixies-us:nixies-us-IN-12"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -5065,7 +5223,7 @@
 		)
 		(uuid "467d3c42-50f1-521c-8c7d-d6dcd54711a3")
 	)
-	(label "+5V"
+	(label "HVIN"
 		(at 53.34 96.52 180)
 		(effects
 			(font
@@ -5137,6 +5295,48 @@
 			(justify right bottom)
 		)
 		(uuid "38ce9593-bf8a-50bd-ad5e-15bccc205b04")
+	)
+	(wire
+		(pts
+			(xy 226.06 99.06)
+			(xy 223.52 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c3520bd1-cf0e-549d-a168-c055ed0a29bc")
+	)
+	(label "+5V"
+		(at 223.52 99.06 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "a89aa00c-9b8a-5b47-9f1f-e11b21649e30")
+	)
+	(wire
+		(pts
+			(xy 226.06 101.6)
+			(xy 223.52 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1adff643-ed0b-51f7-910b-3eeb4b4223ac")
+	)
+	(label "HVIN"
+		(at 223.52 101.6 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "c4313ab8-7aec-5765-9a2f-bdcc32e64797")
 	)
 	(wire
 		(pts
@@ -11492,6 +11692,73 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 231.14 99.06 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "813fe23c-7ddf-5e1b-b684-78c4e3f4eb08")
+		(property "Reference" "JP1"
+			(at 231.14 93.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "HV module power (fit jumper)"
+			(at 231.14 106.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 231.14 99.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 231.14 99.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Fit a jumper to power the module from +5V. Remove it to measure the module current, or to feed pin 2 from a separate 5-9 V supply"
+			(at 231.14 99.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "45f14397-fd65-5897-89db-a1d111e8bc1a")
+		)
+		(pin "2"
+			(uuid "3c33c57a-1367-5631-b063-1d5faf14169c")
+		)
+		(instances
+			(project "NixieClock"
+				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
+					(reference "JP1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:R")
 		(at 109.22 99.06 0)
 		(unit 1)
@@ -13082,7 +13349,7 @@
 				)
 			)
 		)
-		(property "Footprint" "nixies-us:IN-12"
+		(property "Footprint" "nixies-us:nixies-us-IN-12"
 			(at 40.64 391.16 0)
 			(effects
 				(font
@@ -13171,7 +13438,7 @@
 				)
 			)
 		)
-		(property "Value" "15k 0.5W (anode)"
+		(property "Value" "12k 0.5W (anode, tune on the bench)"
 			(at 40.64 448.31 0)
 			(effects
 				(font
@@ -13246,7 +13513,7 @@
 				)
 			)
 		)
-		(property "Footprint" "nixies-us:IN-12"
+		(property "Footprint" "nixies-us:nixies-us-IN-12"
 			(at 104.14 391.16 0)
 			(effects
 				(font
@@ -13335,7 +13602,7 @@
 				)
 			)
 		)
-		(property "Value" "15k 0.5W (anode)"
+		(property "Value" "12k 0.5W (anode, tune on the bench)"
 			(at 104.14 448.31 0)
 			(effects
 				(font
@@ -13586,7 +13853,7 @@
 				)
 			)
 		)
-		(property "Footprint" "nixies-us:IN-12"
+		(property "Footprint" "nixies-us:nixies-us-IN-12"
 			(at 170.18 391.16 0)
 			(effects
 				(font
@@ -13675,7 +13942,7 @@
 				)
 			)
 		)
-		(property "Value" "15k 0.5W (anode)"
+		(property "Value" "12k 0.5W (anode, tune on the bench)"
 			(at 170.18 448.31 0)
 			(effects
 				(font
@@ -13750,7 +14017,7 @@
 				)
 			)
 		)
-		(property "Footprint" "nixies-us:IN-12"
+		(property "Footprint" "nixies-us:nixies-us-IN-12"
 			(at 236.22 391.16 0)
 			(effects
 				(font
@@ -13839,7 +14106,7 @@
 				)
 			)
 		)
-		(property "Value" "15k 0.5W (anode)"
+		(property "Value" "12k 0.5W (anode, tune on the bench)"
 			(at 236.22 448.31 0)
 			(effects
 				(font
@@ -14090,7 +14357,7 @@
 				)
 			)
 		)
-		(property "Footprint" "nixies-us:IN-12"
+		(property "Footprint" "nixies-us:nixies-us-IN-12"
 			(at 299.72 391.16 0)
 			(effects
 				(font
@@ -14179,7 +14446,7 @@
 				)
 			)
 		)
-		(property "Value" "15k 0.5W (anode)"
+		(property "Value" "12k 0.5W (anode, tune on the bench)"
 			(at 299.72 448.31 0)
 			(effects
 				(font
@@ -14254,7 +14521,7 @@
 				)
 			)
 		)
-		(property "Footprint" "nixies-us:IN-12"
+		(property "Footprint" "nixies-us:nixies-us-IN-12"
 			(at 365.76 391.16 0)
 			(effects
 				(font
@@ -14343,7 +14610,7 @@
 				)
 			)
 		)
-		(property "Value" "15k 0.5W (anode)"
+		(property "Value" "12k 0.5W (anode, tune on the bench)"
 			(at 365.76 448.31 0)
 			(effects
 				(font

@@ -29,9 +29,16 @@ the header.
 
 ## 3. High voltage
 
-HV module (5 V in, ~180 V out, Q5) -> series fuse/resistor -> HV rail -> test point.
-Output voltage must be adjustable or set to roughly 180-185 V: strike voltage is about 170 V and burning about
-143 V *(secondary sources; verify with the IN-12 datasheet)*.
+HV module (5-9 V in, 170 V out per the owner's product listing, **maximum output current not stated**) -> HV rail -> test point.
+The module's power comes through jumper JP1 from +5V. Remove the jumper to measure the module's current, or to feed JP1 pin 2
+from a separate 5-9 V supply if the 5 V rail turns out to sit too close to the module's 5 V minimum.
+
+Risks with this module, to settle on the bench **before ordering the board**:
+- **Strike margin.** The IN-12 strikes at up to about 170 V *(secondary sources)*. A fixed 170 V output has no margin, so some
+  tubes may fail to ignite or flicker. Measure the actual output and test a real tube; check whether the module has an
+  adjustment (and whether it has to be set to 175-180 V).
+- **Input at the limit.** 5-9 V in with our rail at about 4.8-5.1 V after the PTC and connector. Test the module at the actual rail voltage.
+- **Output current.** We need about 8 mA (3 tubes x 2.5 mA) plus the bleeder; confirm the module can supply about 10 mA at 170 V.
 
 ## 4. Anode switches (2 groups: units, tens)
 
@@ -43,16 +50,17 @@ GPIO --3.3k--+--> base Q_N (MPSA42-class NPN, emitter GND)
 
 Q_N collector --470k--> base Q_P (MPSA92-class PNP); 100k from Q_P base to Q_P emitter
 Q_P emitter = HV rail;  Q_P collector = group anode bus
-group anode bus --15k--> each of the group's 3 tube anodes   (one resistor PER TUBE)
+group anode bus --12k--> each of the group's 3 tube anodes   (one resistor PER TUBE)
 group anode bus --1M--> GND   (optional: pulls the switched-off group's anodes low; evaluate ghosting)
 ```
 Calculations *(rough, to be checked in simulation or on the bench)*:
 - Q_N base current: (3.3 - 0.7) / 3.3k ~ 0.8 mA, minus the pull-down's share: plenty to pull 0.4 mA through the 470k.
 - Q_P base current: (180 - 0.7) / 470k ~ 0.38 mA; the load is 3 tubes x ~2.5 mA = 7.5 mA, so a gain of 20 is enough
   (MPSA92 is specified well above this *(verify)*).
-- Anode resistor: (180 - 143) / 15k ~ 2.5 mA per tube, matching the IN-12's nominal current.
+- Anode resistor: I = (V_HV - 143 V burning - ~0.5 V PNP saturation) / R. With R = 12k: 170 V gives about 2.2 mA, 175 V about 2.6 mA,
+  180 V about 3.0 mA (the IN-12's nominal current is about 2.5 mA). 12k is a middle value; **tune it on the bench** once the real supply voltage is known.
 - Q_N sees up to the HV rail on its collector when off: needs >= 300 V Vceo (MPSA42 is a 300 V part *(verify)*).
-- Resistor ratings: 15k at 2.5 mA is only ~0.1 W; use >= 0.5 W parts and a voltage rating that suits 180 V.
+- Resistor ratings: 12k at 2.5 mA is only ~0.1 W; use >= 0.5 W parts and a voltage rating that suits 180 V.
 
 ## 5. Cathode drive
 

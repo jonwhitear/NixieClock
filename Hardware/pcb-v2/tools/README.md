@@ -15,5 +15,7 @@ kicad-cli sch erc --severity-all --format report --output erc.rpt ../kicad/Nixie
   cathodes, one anode resistor per tube on the right switch, and the Pi header pins match the GPIOs in `clock_queue.py`.
 - `kicadlib.py`, `sexpr.py`: helpers (read KiCad libraries, S-expression reader/writer).
 
-Expected ERC result today: six `footprint_link_issues` for the third-party `nixies-us:IN-12` footprint, which needs that
-library installed locally (it is not part of this repository).
+Expected ERC result: 0 violations, provided the third-party `nixies-us` footprint library is installed and registered in
+KiCad (it is not part of this repository; the generator also checks the tube footprint's pads against the symbol if
+`nixies-us.mod` is at `~/Documents/Development/Eagle-and-KiCAD-Nixie-Libs/`, or at `$NIXIE_MOD`). Without that library
+there are six `footprint_link_issues` warnings, one per tube.
