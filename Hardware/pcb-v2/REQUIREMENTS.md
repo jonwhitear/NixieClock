@@ -24,7 +24,7 @@ Raspberry Pi that runs `clock_queue.py`.
 | 9 | Board sits on the Pi (stacked header), provided the above holds | owner |
 | 10 | Keep the K155ID1 (existing stock) | owner |
 | 11 | LEDs sit in bezels on the **tube side** | owner |
-| 12 | Build the HV boost converter on the board (not a module) | owner (agreed with recommendation) |
+| 12 | **Revised:** rev 1 uses a **plug-in HV module** (12 V in, ~180 V out) on a through-hole footprint, not a discrete boost on the board. No verifiable through-hole reference design was found, and a failed HV section would waste the board. A discrete boost can be a later revision | owner |
 | 13 | Pi model: **Raspberry Pi Zero 2 WH** (has Wi-Fi and a pre-soldered header) | owner |
 | 14 | The board is mounted **vertically**, tubes facing the case front, with plenty of depth behind. Only the board's length and width are constrained (150 x 65 mm) | owner |
 | 15 | KiCad **10.0.9** (being installed). Files are first written and checked with 9.0.7 and re-checked once 10 is installed | owner |
@@ -34,12 +34,12 @@ Raspberry Pi that runs `clock_queue.py`.
 ```
 12 V in --+--> protection --> 5 V buck --> Pi (via 40-pin header) + LED anodes + K155ID1 x3
           |
-          +--> HV boost (~180 V, adjustable) --> 2 anode switches (HV PNP, level-shifted by HV NPN)
+          +--> HV module (~180 V) --> 2 anode switches (HV PNP, level-shifted by HV NPN)
                                                     --> 6 anode resistors --> 6 tubes (anodes)
 
 Pi GPIO --> 3 x K155ID1 (BCD)  --> cathodes (each driver feeds the 2 tubes of its pair, in parallel)
 Pi GPIO --> 2 anode-select lines (units / tens)
-Pi GPIO --> 3 PWM lines --> 3 logic-level N-MOSFETs --> RGB LED cathodes (6 LEDs, one colour per line)
+Pi GPIO --> 3 PWM lines --> 3 NPN transistors --> RGB LED cathodes (6 LEDs, one colour per line)
 ```
 
 ## Requirements by block
@@ -47,18 +47,19 @@ Pi GPIO --> 3 PWM lines --> 3 logic-level N-MOSFETs --> RGB LED cathodes (6 LEDs
 **Power input.** 12 V DC (barrel jack and/or screw terminal), reverse-polarity protection, fuse or PTC, TVS.
 
 **Through-hole parts.** Everything is through-hole, so candidates must come in that form (to be confirmed per part,
-checking ratings and stock): HV transistors in TO-92; a boost controller in DIP (an MC34063-class part) with a
-TO-220 high-voltage MOSFET, a fast diode, a through-hole inductor and a >= 250 V electrolytic; a TO-220 or DIP
-buck regulator (LM2596-class) with a through-hole inductor and Schottky diode, or a through-hole drop-in module
-footprint; logic-level N-MOSFETs for the LED lines (check gate threshold and Rds(on) at a 3.3 V gate). Resistors
+checking ratings and stock): HV transistors in TO-92; a TO-220 buck regulator (LM2596-class) with a
+through-hole inductor and Schottky diode (or a through-hole drop-in buck module footprint); small TO-92 NPN
+transistors (BC337 class) for the LED lines, which work directly from 3.3 V GPIO. Resistors
 axial or radial, 0.25 W or larger as required.
 
 **5 V rail.** Buck from 12 V. Size for the Pi (budget 3 A for a Pi 4; confirm which Pi) plus about 0.4 A for LEDs and
 the logic ICs. The Pi is powered through the header's 5 V pins, which bypasses the Pi's own input protection, so the
 Pi's USB power must never be connected at the same time. Mark this on the silkscreen.
 
-**High voltage (about 180 V).** Boost converter from 12 V with an adjustable output (feedback divider with a trimmer
-or selectable resistors) and a test point. Anode current is multiplexed (3 tubes lit at once), so the supply needs
+**High voltage (about 180 V).** A plug-in 12 V -> ~180 V module (decision 12) on a through-hole footprint, fed from
+the protected 12 V rail, with its output going through a fuse or series resistor to a test point and the anode
+switches. The module must be **adjustable or accurately set** (the supply has to stay a margin above the tube strike voltage).
+Module choice, pinout and size: open (Q5). Candidates are common nixie HV modules; confirm before the footprint is drawn. Anode current is multiplexed (3 tubes lit at once), so the supply needs
 only about 8 mA (3 tubes x 2.5 mA) plus margin.
 
 *IN-12 figures (secondary sources, not the datasheet; verify against the IN-12 datasheet before ordering):* nominal
@@ -69,9 +70,7 @@ the 170 V strike voltage, so adjust it; do not rely on the nominal 180 V.
 
 *Reference point:* a public 12 V to 180 V flyback design (esynr3z/nixie-ps, no license so it can't be copied) measured
 about 177 V out at 12 V in, 9-19 mA load, 53-84 % efficiency. For our ~8 mA load, expect roughly 0.25 A from the 12 V
-supply. It is a transformer-based, SMD design, so it is a benchmark only, not a through-hole starting point. Include a bleeder resistor so the output capacitor discharges when power is removed. Candidate
-topologies to evaluate: a discrete boost around a controller IC, or a footprint for a ready-made HV module. Decision
-needed (Q1).
+supply. It is a transformer-based, SMD design, so it is a benchmark only, not a through-hole starting point. Include a bleeder resistor so the output capacitor discharges when power is removed. A discrete on-board boost is deferred to a later revision.
 
 **Anode switching (2 groups: units tubes, tens tubes).** Keep the v1 topology: GPIO -> resistor -> NPN -> resistor ->
 HV PNP high-side switch. Changes from v1:
@@ -88,7 +87,7 @@ paralleled on the board** (v1 needed 30 hand-wired links). Use DIP sockets. Thes
 so check supply before committing (Q2).
 
 **LEDs.** 6 common-anode RGB LEDs, mounted in bezels on the tube side (decision 11). Anodes to 5 V; each colour channel (red/green/blue) is shared by all six LEDs
-and switched by one logic-level N-MOSFET (gate threshold well below 3.3 V). **One current-limit resistor per LED
+and switched by one low-side NPN transistor driven from a GPIO through a base resistor. **One current-limit resistor per LED
 per colour (18)**, since the colours have different forward voltages. Matches the current code (3 PWM lines).
 The LED part, bezel and position depend on the tube base and need measuring (Q3).
 
@@ -139,8 +138,9 @@ table, unlike v1 where the pinout was never recorded.
 Resolved (see Decisions): HV supply on board, keep K155ID1, LEDs on the tube side, keep the 150 x 65 mm outline, Pi model
 (Zero 2 WH), case depth (not a constraint), KiCad schematic generated by script and layout done together in the GUI.
 
-1. **LED:** type and size (3 mm or 5 mm), bezel part, and the space under each tube base. *(owner, later: not at home)*
-2. **12 V supply:** estimated worst case roughly 1 A (Pi Zero 2 W up to ~1.2 A at 5 V, LEDs ~0.4 A, HV about 2-3 W), so a 12 V 2 A supply is a comfortable
+1. **HV module (Q5):** which module? Need its pinout, size, input voltage range and whether the output is adjustable. *(owner, later)*
+2. **LED (Q3):** type and size (3 mm or 5 mm), bezel part, and the space under each tube base. *(owner, later: not at home)*
+3. **12 V supply:** estimated worst case roughly 1 A (Pi Zero 2 W up to ~1.2 A at 5 V, LEDs ~0.4 A, HV about 2-3 W), so a 12 V 2 A supply is a comfortable
    choice. Estimate only; confirm once the design is final.
 
 ## Plan

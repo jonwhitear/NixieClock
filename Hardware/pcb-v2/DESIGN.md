@@ -1,0 +1,92 @@
+# PCB v2: circuit design (proposed)
+
+Companion to [REQUIREMENTS.md](REQUIREMENTS.md). This is the circuit the schematic will be drawn from. Every part and
+value is **proposed**: ratings and stock must be checked before ordering, and nothing has been built. Values quoted
+from datasheets or standard application circuits are marked *(verify)* until checked against the current datasheet.
+
+All through-hole. Tubes on top; everything else on the bottom (LEDs excepted).
+
+## 1. Power input
+
+```
+12 V DC jack -> PTC fuse (2 A) -> series Schottky (reverse-polarity) -> +12V rail
+                                    TVS across the rail (P6KE15A class, DO-15), 470 uF / 25 V bulk capacitor
+```
+- Series Schottky (1N5822 / SB560 class) drops about 0.5 V at 1 A (about 0.5 W): simple and through-hole.
+  An alternative is a P-MOSFET, which is more efficient but needs more parts.
+- Check the HV module's minimum input voltage against 12 V minus the diode drop.
+
+## 2. 5 V rail (Pi + K155ID1 + LEDs)
+
+LM2596T-5.0 (TO-220-5, fixed 5 V, 3 A) with the datasheet's typical application: ~680 uF input capacitor, ~33 uH
+inductor rated >= 3 A, 3 A Schottky catch diode (1N5824 class), ~220 uF output capacitor *(verify all against the datasheet)*.
+Budget about 1.6 A worst case (Pi Zero 2 W up to ~1.2 A, LEDs ~0.4 A, ICs ~0.07 A), so there is a wide margin.
+5 V feeds header pins 2 and 4 (Pi power), the LED anodes and the three K155ID1 chips (100 nF decoupling each).
+The Pi's micro-USB power must stay unplugged; this is silkscreened next to the header.
+
+## 3. High voltage
+
+HV module (12 V in, ~180 V out, Q5) -> series fuse/resistor -> HV rail -> test point.
+Output voltage must be adjustable or set to roughly 180-185 V: strike voltage is about 170 V and burning about
+143 V *(secondary sources; verify with the IN-12 datasheet)*.
+
+## 4. Anode switches (2 groups: units, tens)
+
+Per group:
+```
+GPIO --3.3k--+--> base Q_N (MPSA42-class NPN, emitter GND)
+             |
+            47k to GND (keeps the group off at boot / if the GPIO floats)
+
+Q_N collector --470k--> base Q_P (MPSA92-class PNP); 100k from Q_P base to Q_P emitter
+Q_P emitter = HV rail;  Q_P collector = group anode bus
+group anode bus --15k--> each of the group's 3 tube anodes   (one resistor PER TUBE)
+group anode bus --1M--> GND   (optional: pulls the switched-off group's anodes low; evaluate ghosting)
+```
+Calculations *(rough, to be checked in simulation or on the bench)*:
+- Q_N base current: (3.3 - 0.7) / 3.3k ~ 0.8 mA, minus the pull-down's share: plenty to pull 0.4 mA through the 470k.
+- Q_P base current: (180 - 0.7) / 470k ~ 0.38 mA; the load is 3 tubes x ~2.5 mA = 7.5 mA, so a gain of 20 is enough
+  (MPSA92 is specified well above this *(verify)*).
+- Anode resistor: (180 - 143) / 15k ~ 2.5 mA per tube, matching the IN-12's nominal current.
+- Q_N sees up to the HV rail on its collector when off: needs >= 300 V Vceo (MPSA42 is a 300 V part *(verify)*).
+- Resistor ratings: 15k at 2.5 mA is only ~0.1 W; use >= 0.5 W parts and a voltage rating that suits 180 V.
+
+## 5. Cathode drive
+
+3 x K155ID1 (DIP-16, in sockets). Pins: A 3, B 6, C 7, D 4, Vcc 5, GND 12; outputs 0-9 on pins
+16, 15, 8, 9, 13, 14, 11, 10, 1, 2 (verified against the 74141 datasheet). Each driver's ten outputs go to the matching
+cathode pins of **both tubes of its pair** (units and tens), paralleled on the board. Inputs come straight from GPIO
+(3.3 V is above the 2 V input threshold). A at the chip is the least significant bit; the code's `PinA` is the most
+significant, so the net names on the schematic follow the code: `S_MSB..S_LSB`.
+
+| Driver | Tubes | Code pins (MSB..LSB) |
+|--------|-------|----------------------|
+| Seconds | S units, S tens | GPIO 8, 24, 25, 7 |
+| Minutes | M units, M tens | GPIO 20, 12, 16, 21 |
+| Hours | H units, H tens | GPIO 19, 6, 13, 26 |
+
+Anode select: units group and tens group, **GPIO to be moved off 2 and 3** (they have fixed pull-ups to 3.3 V; the
+new pins are chosen from 9-27, which default low *(verify)*). Proposed: units GPIO 5? no, 5 defaults high; choose
+**GPIO 9 (units) and 10 (tens)**, but that moves them onto the SPI0 pins; or 23 and 24 are in use: final pick at
+schematic time, then change the two constants in `clock_queue.py`.
+
+## 6. LED backlight
+
+6 common-anode RGB LEDs (Q3), anodes on 5 V. Per colour, the six LED cathodes (each through its own series resistor)
+join one bus, switched by one NPN (BC337 class) to GND, base through 1 k from the GPIO (27 red, 17 green, 22 blue) with a
+10 k pull-down. Each channel carries up to 6 x I_LED: at 15 mA that is 90 mA; the NPN has a wide margin, and its base current
+(3.3 - 0.7) / 1k ~ 2.6 mA saturates it.
+Resistors (set once the LED is known): R = (5 - Vf) / I. For example, at 15 mA, a red LED (Vf ~ 2.0 V) needs
+about 200 ohm, and green/blue (Vf ~ 3.0-3.2 V) about 120-130 ohm. Placeholder only.
+
+## 7. Pi header (2x20, bottom side)
+
+5 V on pins 2 and 4; ground on pins 6, 9, 14, 20, 25, 30, 34, 39; the 3.3 V pins are unused. The GPIO assignment is in
+sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds separate).
+
+## 8. Open items before the schematic
+
+- HV module choice, footprint and pinout (Q5); LED part and resistor values (Q3).
+- Final anode-select GPIOs (section 5).
+- KiCad 10 installed; then re-validate the generated files with it.
+- IN-12 datasheet confirmation of the current/voltage figures.
