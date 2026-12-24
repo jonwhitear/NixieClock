@@ -14,11 +14,17 @@ Raspberry Pi that runs `clock_queue.py`.
 | # | Decision | |
 |---|----------|---|
 | 1 | Single board: tubes + anode/cathode drive + LED driver + HV supply | owner |
-| 2 | Tubes on one side (top); everything else on the other (bottom). Exception: the LEDs, see Q3 | owner |
+| 2 | Tubes on one side (top); everything else on the other (bottom). Exception: the LEDs (decision 11) | owner |
 | 3 | One external **12 V** supply powers everything, including the Pi and the high voltage | owner |
 | 4 | Six IN-12 tubes, each with its own RGB LED below the base (common anode) | owner |
 | 5 | Design in KiCad (9.0.7 is installed; the old KiCad files are v5 and only partial) | owner |
 | 6 | Fabricate with PCBWay's prototype service; multilayer is available | owner |
+| 7 | **Through-hole components only** (hand soldered); no SMD | owner |
+| 8 | **Board outline stays 150 x 65 mm** (fits the existing case); mounting on the Pi must not enlarge the footprint | owner |
+| 9 | Board sits on the Pi (stacked header), provided the above holds | owner |
+| 10 | Keep the K155ID1 (existing stock) | owner |
+| 11 | LEDs sit in bezels on the **tube side** | owner |
+| 12 | Build the HV boost converter on the board (not a module) | owner (agreed with recommendation) |
 
 ## Block diagram
 
@@ -37,6 +43,13 @@ Pi GPIO --> 3 PWM lines --> 3 logic-level N-MOSFETs --> RGB LED cathodes (6 LEDs
 
 **Power input.** 12 V DC (barrel jack and/or screw terminal), reverse-polarity protection, fuse or PTC, TVS.
 
+**Through-hole parts.** Everything is through-hole, so candidates must come in that form (to be confirmed per part,
+checking ratings and stock): HV transistors in TO-92; a boost controller in DIP (an MC34063-class part) with a
+TO-220 high-voltage MOSFET, a fast diode, a through-hole inductor and a >= 250 V electrolytic; a TO-220 or DIP
+buck regulator (LM2596-class) with a through-hole inductor and Schottky diode, or a through-hole drop-in module
+footprint; logic-level N-MOSFETs for the LED lines (check gate threshold and Rds(on) at a 3.3 V gate). Resistors
+axial or radial, 0.25 W or larger as required.
+
 **5 V rail.** Buck from 12 V. Size for the Pi (budget 3 A for a Pi 4; confirm which Pi) plus about 0.4 A for LEDs and
 the logic ICs. The Pi is powered through the header's 5 V pins, which bypasses the Pi's own input protection, so the
 Pi's USB power must never be connected at the same time. Mark this on the silkscreen.
@@ -52,7 +65,7 @@ needed (Q1).
 HV PNP high-side switch. Changes from v1:
 - **One anode resistor per tube (6)**, after the switch. v1 shared one 15 k resistor between 3 simultaneously-lit tubes,
   which is a known problem with paralleled glow tubes.
-- HV transistors: NPN and PNP rated >= 300 V (e.g. SOT-23 MMBTA42 / MMBTA92 class; confirm parts and stock).
+- HV transistors: through-hole NPN and PNP rated >= 300 V (TO-92 MPSA42 / MPSA92 class; confirm parts and stock).
 - Pull-downs so both groups are **off** unless software drives them.
 - Evaluate ghosting on the switched-off group (anode floating while its paralleled cathodes are driven); an anode
   pull-down or blanking may be needed.
@@ -62,16 +75,25 @@ Each driver feeds the matching tube in the units and the tens group, with **all 
 paralleled on the board** (v1 needed 30 hand-wired links). Use DIP sockets. These chips are obsolete (new-old-stock),
 so check supply before committing (Q2).
 
-**LEDs.** 6 common-anode RGB LEDs. Anodes to 5 V; each colour channel (red/green/blue) is shared by all six LEDs
+**LEDs.** 6 common-anode RGB LEDs, mounted in bezels on the tube side (decision 11). Anodes to 5 V; each colour channel (red/green/blue) is shared by all six LEDs
 and switched by one logic-level N-MOSFET (gate threshold well below 3.3 V). **One current-limit resistor per LED
 per colour (18)**, since the colours have different forward voltages. Matches the current code (3 PWM lines).
-LED part and mounting height depend on the tube base (Q3).
+The LED part, bezel and position depend on the tube base and need measuring (Q3).
 
-**Pi interface.** 2x20 header on the **bottom**, so the board can sit on top of the Pi on standoffs (HAT-style) with
-the tubes facing up. A ribbon-cable footprint is an alternative; no preference yet (Q4). Keep the HV section away
-from the header.
+**Pi interface.** 2x20 female header on the **bottom**, so the board sits on top of the Pi (HAT-style) with the
+tubes facing up. A Pi 3/4 (85 x 56 mm) lies entirely inside the 150 x 65 mm outline, so the footprint does not grow;
+the **height** does (stack gap roughly 11 mm; check the HAT spec), and the Pi's USB/Ethernet/power connectors then sit
+under the board, so check access inside the case. Keep the HV section away from the header and the Pi, and keep
+bottom-side parts over the Pi **below the stack gap height**; tall parts (electrolytic capacitors, inductors) belong
+in the ~65 mm of board that is not over the Pi. A ribbon-cable footprint remains an alternative if the height is a problem.
 
-**Mechanical.** v1 was 150 x 65 mm with 6 tubes in a row; each IN-12 needs a centre hole for its glass tip. The
+**Assembly and solder side.** Through-hole parts on the bottom are inserted from the bottom and soldered on the top
+side, under and between the tubes, before the tubes are fitted. That needs enough clearance under each tube body for
+the solder joints and lead stubs (trim leads short), and HV on exposed solder joints on the top side means an
+enclosure is mandatory. The tubes are inserted from the top and soldered last. The alternative is to put the
+non-tube parts on the top side too, which breaks decision 2.
+
+**Mechanical.** v1 was 150 x 65 mm with 6 tubes in a row (decision 8); each IN-12 needs a centre hole for its glass tip. The
 IN-12 footprint will come from the third-party nixie libraries (kept locally, not in git). Enclosure and mounting
 holes TBD.
 
@@ -80,9 +102,9 @@ set against IPC-2221 for the final voltage), keep HV traces off the board edges,
 plan for an enclosure.
 
 **Manufacturing (PCBWay).** PCBWay's pages list standard 4/4 to 6/6 mil track/space for prototypes and recommend
-above 6 mil to save cost. Nothing here needs a fine pitch, so 2 layers is likely enough; a 4-layer stack with a ground
+above 6 mil to save cost. With through-hole parts only, nothing needs a fine pitch, so 2 layers is likely enough; a 4-layer stack with a ground
 plane is an option if the boost converter's noise or routing density demands it. Confirm current limits on their
-capabilities page before final DRC rules. Decide later whether to use their assembly service for the SMD parts.
+capabilities page before final DRC rules. No assembly service is needed (through-hole, hand soldered).
 
 ## GPIO assignment
 
@@ -101,18 +123,21 @@ table, unlike v1 where the pinout was never recorded.
 
 ## Open questions
 
-1. **HV supply:** discrete boost on the board, or a footprint for a ready-made module? (Recommend discrete, adjustable.)
-2. **Cathode driver:** stay with K155ID1 (obsolete, DIP) or design around a modern part? (Recommend K155ID1 for v1, if stock is confirmed.)
-3. **LEDs:** which LED did the vero board use (size, package), and how much space is under each tube base? LEDs likely
-   have to sit on the tube side, which is the one exception to "everything else on the bottom".
-4. **Pi connection:** stacked 2x20 header (default) or ribbon?
-5. Which **Pi model**, and what 12 V supply current rating?
-6. Tube spacing and board outline: reuse v1's 150 x 65 mm?
+Resolved (see Decisions): HV supply on board, keep K155ID1, LEDs on the tube side, keep the 150 x 65 mm outline,
+KiCad schematic generated by script and layout done together in the GUI.
+
+1. **Case:** internal height available above the case floor, and where the Pi's ports (USB, Ethernet or Zero's micro-USB, SD
+   card) need to reach? This decides whether stacking on the Pi works or a ribbon is needed (Q4 in v1 of this doc).
+2. **Pi model:** to be bought. Recommend a Pi Zero 2 W (65 x 30 mm, much lower power, fits easily under the board) or
+   a Pi 3A+/4; **avoid a Pi 5**, since `RPi.GPIO` (used by `clock_queue.py`) doesn't support it without a
+   compatibility layer, and it needs a 5 A supply. The 5 V budget depends on this.
+3. **LED:** type and size (3 mm or 5 mm), bezel part, and the space under each tube base.
+4. **12 V supply:** current rating to be chosen once the Pi is (about 1 A is enough for a Zero 2 W; more for a 3/4).
 
 ## Plan
 
 1. Settle the open questions above.
-2. Schematic in KiCad 9; run ERC with `kicad-cli`.
+2. Schematic in KiCad (generated by script from this spec, so it is reviewable); run ERC with `kicad-cli`.
 3. Layout (tube placement and mechanical first), DRC with `kicad-cli`, review together.
 4. Gerber export, check in a viewer, order a prototype from PCBWay.
 5. Bring-up and update `clock_queue.py` pins and the docs.
