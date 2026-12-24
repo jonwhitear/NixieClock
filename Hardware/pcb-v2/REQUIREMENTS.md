@@ -161,5 +161,5 @@ Resolved (see Decisions): HV supply on board, keep K155ID1, LEDs on the tube sid
 
 ## Reference
 
-v1 hardware files in `Hardware/` (Fritzing = the as-built board; KiCad = an early 2-tube sketch). Review findings from
+v1 hardware files in `Hardware/v1/` (Fritzing = the as-built board; KiCad = an early 2-tube sketch). Review findings from
 the v1 files are in the PR conversation for the hardware design files.
