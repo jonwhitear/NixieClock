@@ -4,9 +4,9 @@
 Usage:  python3 gen_schematic.py [output_dir]      (default: ../kicad)
 
 The circuit follows Hardware/pcb-v2/DESIGN.md. Symbols are read from KiCad's own
-libraries (see kicadlib.py). Every pin is connected by a short wire stub ending in a
-net label, so the netlist is explicit and easy to check (see check_netlist.py); the layout
-on the sheet is only a rough starting point, for tidying in the KiCad GUI.
+libraries (see kicadlib.py). Small circuits are drawn with real wires; rails use power symbols; buses that cross between
+sections (Pi GPIOs, HV, anode buses, LED returns) are short stubs ending in net labels. The layout is a
+starting point for tidying in the KiCad GUI. Run check_netlist.py after changing anything.
 
 The IN-12 tube symbol is defined here (there is no standard one). Its footprint,
 `nixies-us:nixies-us-IN-12`, comes from a third-party library that must be installed locally.
@@ -91,116 +91,322 @@ R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal'    # 
 C_FP = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
 TO92 = 'Package_TO_SOT_THT:TO-92_Inline'
 
-COMPONENTS = []     # dicts: ref, lib, name, value, fp, nets, x, y, desc
+RAILS = ('+5V', 'GND')
+STUB = 2.54
 
 
-def add(ref, libname, symname, value, fp, nets, x, y, desc=''):
-    COMPONENTS.append(dict(ref=ref, lib=libname, name=symname, value=value, fp=fp,
-                           nets=nets, x=x, y=y, desc=desc))
+# --------------------------------------------------------------------------- placement helpers
+
+COMPONENTS = []     # dicts: ref, lib, name, value, fp, nets, x, y, rot, desc, rails
+BYREF = {}
+SEGS = []           # wires: dict(net, a, b)
+LABELS = []         # extra labels on wires: dict(text, x, y, angle)
+HANDLED = set()     # (ref, pin number) pins that are connected by a drawn wire / power symbol
+_PINS = {}
+_COS_SIN = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}
+
+
+def snap(v, g=1.27):
+    return round(round(v / g) * g, 4)
+
+
+def lib_pins(libname, name):
+    key = (libname, name)
+    if key not in _PINS:
+        sym = tube_symbol() if libname == 'NixieClock' else lib.flatten(libname, name)
+        _PINS[key] = lib.pins(sym)
+    return _PINS[key]
+
+
+def find_pin(c, ident):
+    pins = lib_pins(c['lib'], c['name'])
+    for p in pins:
+        if p['number'] == str(ident):
+            return p
+    for p in pins:
+        if p['name'] == str(ident):
+            return p
+    raise KeyError('%s has no pin %s' % (c['ref'], ident))
+
+
+def pin_xy(c, p):
+    cs, sn = _COS_SIN[c['rot']]
+    py = -p['y'] if c.get('mirror') else p['y']          # mirror about the x axis (flip top/bottom)
+    rx = p['x'] * cs - py * sn
+    ry = p['x'] * sn + py * cs
+    return (round(c['x'] + rx, 4), round(c['y'] - ry, 4))
+
+
+def pin_out(c, p):
+    """Sheet-space unit vector pointing away from the symbol body at this pin."""
+    a0 = int(round(p['angle']))
+    if c.get('mirror'):
+        a0 = (-a0) % 360
+    a = (a0 + c['rot']) % 360
+    cs, sn = _COS_SIN[a]
+    return (-cs, sn)
+
+
+def add(ref, libname, symname, value, fp, nets, x, y, desc='', rot=0, rails='symbol', mirror=False, tside='right'):
+    c = dict(mirror=mirror, tside=tside, ref=ref, lib=libname, name=symname, value=value, fp=fp, nets=nets, x=snap(x), y=snap(y),
+             rot=rot, desc=desc, rails=rails)
+    COMPONENTS.append(c)
+    BYREF[ref] = c
+    return c
+
+
+def P(ref, ident):
+    c = BYREF[ref]
+    return pin_xy(c, find_pin(c, ident))
+
+
+def net_of_pin(c, p):
+    nets = c['nets']
+    if p['number'] in nets:
+        return nets[p['number']]
+    if p['name'] in nets:
+        return nets[p['name']]
+    return None
+
+
+def seg(net, a, b):
+    if a != b:
+        SEGS.append(dict(net=net, a=a, b=b))
+
+
+def W(net, *pts, label=None):
+    """Draw a wire for `net` through the points. A point is (x, y) or 'REF.PIN'. Consecutive points that are not
+    aligned get an L-shaped corner (horizontal first; the string 'v' switches to vertical first, 'h' back).
+    label: None, True (name the net at the middle of the longest segment) or (x, y, angle)."""
+    order, cur, mine = 'h', None, []
+    for it in pts:
+        if it in ('h', 'v'):
+            order = it
+            continue
+        if isinstance(it, str):
+            ref, ident = it.split('.', 1)
+            c = BYREF[ref]
+            p = find_pin(c, ident)
+            if net_of_pin(c, p) != net:
+                raise ValueError('%s pin %s is on net %s, not %s' % (ref, ident, net_of_pin(c, p), net))
+            HANDLED.add((ref, p['number']))
+            pt = pin_xy(c, p)
+        else:
+            pt = (round(it[0], 4), round(it[1], 4))
+        if cur is not None and cur != pt:
+            if cur[0] != pt[0] and cur[1] != pt[1]:
+                corner = (pt[0], cur[1]) if order == 'h' else (cur[0], pt[1])
+                mine += [(cur, corner), (corner, pt)]
+            else:
+                mine.append((cur, pt))
+        cur = pt
+    for a, b in mine:
+        seg(net, a, b)
+    if label is True and mine:
+        a, b = max(mine, key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        LABELS.append(dict(text=net, x=round(mx, 4), y=round(my, 4), angle=0 if a[1] == b[1] else 90))
+    elif label:
+        LABELS.append(dict(text=net, x=label[0], y=label[1], angle=label[2]))
+
+
+def PWR(net, x, y, rot=0, flag=False, side=False):
+    """A power symbol (or PWR_FLAG) whose pin sits exactly at (x, y)."""
+    n = sum(1 for c in COMPONENTS if c['lib'] == 'power' and c['name'] != 'PWR_FLAG') + 1
+    if flag:
+        n = sum(1 for c in COMPONENTS if c['name'] == 'PWR_FLAG') + 1
+        ref, name = '#FLG%02d' % n, 'PWR_FLAG'
+    else:
+        ref, name = '#PWR%02d' % n, net
+    c = add(ref, 'power', name, name, '', {'1': net}, x, y, rot=rot)
+    c['side'] = side
+    c['x'], c['y'] = round(x, 4), round(y, 4)       # exact: the pin must land on the wire end
+    HANDLED.add((ref, '1'))
+    return c
+
+
+def rail_symbol_rot(net, out, side=False):
+    """Rotation for a power symbol at the end of a stub leaving in direction `out` (sheet space)."""
+    if side:        # symbol points along the stub, away from the part (for pins packed at 2.54 mm pitch)
+        return {('GND', -1): 270, ('GND', 1): 90, ('+5V', -1): 90, ('+5V', 1): 270}[(net, int(out[0]))]
+    if net == 'GND':
+        return 180 if out[1] < 0 else 0
+    return 180 if out[1] > 0 else 0
+
+
+def finish_pins():
+    """Every pin not drawn by W(): rails get a power symbol on a short stub, other nets a stub with a label,
+    unconnected pins a no-connect flag."""
+    stubs = []
+    for c in list(COMPONENTS):
+        if c['lib'] == 'power':
+            continue
+        for p in lib_pins(c['lib'], c['name']):
+            if (c['ref'], p['number']) in HANDLED:
+                continue
+            net = net_of_pin(c, p)
+            px, py = pin_xy(c, p)
+            if net is None:
+                if not p['hidden']:
+                    c.setdefault('nc', []).append((px, py, p['number']))
+                continue
+            ox, oy = pin_out(c, p)
+            ex, ey = round(px + ox * STUB, 4), round(py + oy * STUB, 4)
+            seg(net, (px, py), (ex, ey))
+            if net in RAILS and c['rails'] in ('symbol', 'side'):
+                PWR(net, ex, ey, rail_symbol_rot(net, (ox, oy), c['rails'] == 'side'), side=c['rails'] == 'side')
+            else:
+                ang = {(-1, 0): 180, (1, 0): 0, (0, 1): 270, (0, -1): 90}[(int(ox), int(oy))]
+                LABELS.append(dict(text=net, x=ex, y=ey, angle=ang))
+            HANDLED.add((c['ref'], p['number']))
+
+
+# --------------------------------------------------------------------------- the circuit
+
+def anode_switch(i, name, sel, ax, ay):
+    """High-voltage anode switch for one tube group: NPN level shifter driving a PNP high-side switch."""
+    n = str(i)
+    rg = add('RG' + n, 'Device', 'R', '3.3k', R_FP, {'1': sel, '2': 'QNB_' + name}, ax, ay, rot=90)
+    xj = P('RG' + n, '2')[0] + 5.08
+    qx = xj + 10.16
+    add('RP' + n, 'Device', 'R', '47k', R_FP, {'1': 'QNB_' + name, '2': 'GND'}, xj, ay + 3.81)
+    add('QN' + n, 'Transistor_BJT', 'MPSA42', 'MPSA42', TO92,
+        {'B': 'QNB_' + name, 'E': 'GND', 'C': 'QNC_' + name}, qx, ay, 'High-voltage NPN level shifter (300 V)')
+    yrc = ay - 17.78
+    cx = qx + 16.51
+    add('RC' + n, 'Device', 'R', '470k', R_FP, {'1': 'QNC_' + name, '2': 'QPB_' + name}, cx, yrc, rot=90)
+    x2 = P('RC' + n, '2')[0]
+    px = x2 + 5.08
+    add('QP' + n, 'Transistor_BJT', 'MPSA92', 'MPSA92', TO92,
+        {'B': 'QPB_' + name, 'E': 'HV', 'C': 'ANBUS_' + name}, px, ay, 'High-voltage PNP high-side anode switch (300 V)', mirror=True)
+    add('RE' + n, 'Device', 'R', '100k', R_FP, {'1': 'QPB_' + name, '2': 'HV'}, x2 - 7.62, ay - 3.81, rot=180, tside='left')
+    add('RD' + n, 'Device', 'R', '1M 0.5W (pull-down)', R_HV_FP, {'1': 'ANBUS_' + name, '2': 'GND'},
+        px + 2.54, ay + 5.08 + 3.81 + 2.54)
+    W('QNB_' + name, 'RG%d.2' % i, 'RP%d.1' % i, 'QN%d.B' % i, label=(P('RG%d' % i, '2')[0] + 0.5, P('RG%d' % i, '2')[1], 0))
+    W('QNC_' + name, 'QN%d.C' % i, 'v', 'RC%d.1' % i, label=True)
+    W('QPB_' + name, 'RC%d.2' % i, 'QP%d.B' % i, label=(x2, P('QP%d' % i, 'B')[1] - 3.5, 90))
+    W('QPB_' + name, 'RE%d.1' % i, 'QP%d.B' % i)
+    cxp, cyp = P('QP%d' % i, 'C')
+    W('ANBUS_' + name, 'QP%d.C' % i, 'RD%d.1' % i)
+    W('ANBUS_' + name, (cxp, cyp + 2.54), (cxp + 7.62, cyp + 2.54), label=(cxp + 7.62, cyp + 2.54, 0))
+
+
+def led_unit(n, lx, ly):
+    add('LED%d' % n, 'Device', 'LED_RAGB', 'RGB CA (TBD)', 'LED_THT:LED_D5.0mm-4_RGB',
+        {'RK': 'LEDK_R%d' % n, 'A': '+5V', 'GK': 'LEDK_G%d' % n, 'BK': 'LEDK_B%d' % n}, lx, ly)
+    xf = BYREF['LED%d' % n]['x'] - 10.16
+    for col, pin, dy, val in [('R', 'RK', -10.16, '200'), ('G', 'GK', 0, '120'), ('B', 'BK', 10.16, '120')]:
+        ref = 'L%s%d' % (col, n)
+        add(ref, 'Device', 'R', val + ' (TBD)', R_FP, {'1': 'LEDK_%s%d' % (col, n), '2': 'LED_' + col},
+            xf - 2.54 - 3.81, BYREF['LED%d' % n]['y'] + dy, rot=270)
+        px, py = P('LED%d' % n, pin)
+        W('LEDK_%s%d' % (col, n), 'LED%d.%s' % (n, pin), (xf, py), (xf, BYREF['LED%d' % n]['y'] + dy), '%s.1' % ref)
 
 
 def build():
-    # ---- power input: a single 5 V supply feeds the Pi, the LEDs, the K155ID1 chips and the HV module
+    # ---- power input: one 5 V supply feeds the Pi, the LEDs, the K155ID1 chips and the HV module
     add('J1', 'Connector', 'Barrel_Jack', '5V DC in', 'Connector_BarrelJack:BarrelJack_Horizontal',
-        {'1': 'VIN_RAW', '2': 'GND'}, 40, 40, '2.1 mm barrel jack, centre positive, 5 V 3 A supply')
-    add('F1', 'Device', 'Polyfuse', 'PTC 3A hold (TBD)', 'Fuse:Fuse_Bourns_MF-RG300',
-        {'1': 'VIN_RAW', '2': '+5V'}, 80, 40)
-    add('D2', 'Device', 'D_Zener', 'P6KE6.8A (unidirectional TVS)', 'Diode_THT:D_DO-15_P12.70mm_Horizontal',
-        {'1': '+5V', '2': 'GND'}, 120, 40,
-        'Clamps surges; with reversed polarity it conducts and trips the PTC (no series diode: 5 V cannot spare the drop)')
+        {'1': 'VIN_RAW', '2': 'GND'}, 30, 50, '2.1 mm barrel jack, centre positive, 5 V 3 A supply')
+    ry = P('J1', '1')[1]
+    add('F1', 'Device', 'Polyfuse', 'PTC 3A (TBD)', 'Fuse:Fuse_Bourns_MF-RG300',
+        {'1': 'VIN_RAW', '2': '+5V'}, 62, ry, rot=90)
+    xd = BYREF['F1']['x'] + 17.78
+    add('D2', 'Device', 'D_Zener', 'P6KE6.8A', 'Diode_THT:D_DO-15_P12.70mm_Horizontal',
+        {'1': '+5V', '2': 'GND'}, xd, ry + 3.81, 'Unidirectional TVS: clamps surges, and conducts (trips the PTC) if the supply '
+        'is connected backwards. No series diode: 5 V cannot spare the drop', rot=270)
     add('C1', 'Device', 'C_Polarized', '1000uF 10V', 'Capacitor_THT:CP_Radial_D10.0mm_P5.00mm',
-        {'1': '+5V', '2': 'GND'}, 160, 40, 'Bulk capacitor near the HV module and the Pi header')
+        {'1': '+5V', '2': 'GND'}, xd + 15.24, ry + 3.81, 'Bulk capacitor near the HV module and the Pi header')
+    W('VIN_RAW', 'J1.1', 'F1.1', label=True)
+    W('+5V', 'F1.2', 'D2.1', 'C1.1')
+    PWR('+5V', *P('C1', '1'))
+    PWR('+5V', P('F1', '2')[0] + 5.08, ry, flag=True)
+    PWR('GND', P('D2', '2')[0], P('D2', '2')[1] + STUB, flag=True)
 
-    # ---- high-voltage module and test points
+    # ---- high-voltage module, its power jumper and test points
     add('J2', 'Connector_Generic', 'Conn_01x04', 'HV module (TBD)',
         'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
-        {'1': 'HVIN', '2': 'GND', '3': 'HV', '4': 'GND'}, 60, 100,
-        'Plug-in 5 V to ~180 V module: 1 +5V, 2 GND, 3 HV out, 4 GND (pinout TBD)')
-    add('JP1', 'Connector_Generic', 'Conn_01x02', 'HV module power (fit jumper)',
-        'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {'1': '+5V', '2': 'HVIN'}, 230, 100,
-        'Fit a jumper to power the module from +5V. Remove it to measure the module current, or to feed pin 2 '
-        'from a separate 5-9 V supply')
-    add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HV_FP, {'1': 'HV', '2': 'GND'}, 110, 100)
+        {'1': 'HVIN', '2': 'GND', '3': 'HV', '4': 'GND'}, 74, 130,
+        'Plug-in 5 V to ~170 V module: 1 power in, 2 GND, 3 HV out, 4 GND (pinout TBD)', rails='side')
+    add('JP1', 'Connector_Generic', 'Conn_01x02', 'HV module power', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical',
+        {'1': '+5V', '2': 'HVIN'}, 28, 130, 'Fit a jumper to power the module from +5V. Remove it to measure the module '
+        'current, or to feed it from a separate 5-9 V supply', rot=180, rails='side')
+    W('HVIN', 'JP1.2', 'J2.1', label=True)
+    add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HV_FP, {'1': 'HV', '2': 'GND'}, 120, 134)
     for i, (ref, net) in enumerate([('TP1', 'HV'), ('TP2', '+5V'), ('TP3', 'GND')]):
-        add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm',
-            {'1': net}, 150 + 20 * i, 100)
+        add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm', {'1': net},
+            150 + 20 * i, 126)
 
-    # ---- Pi header
+    # ---- Raspberry Pi header (bus pins are labelled; wires would only add noise here)
     add('J3', 'Connector_Generic', 'Conn_02x20_Odd_Even', 'Raspberry Pi 40-pin',
-        'Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical', dict(PI_PINS), 330, 190,
-        'Female header on the bottom side; the Pi Zero 2 WH plugs in underneath')
+        'Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical', dict(PI_PINS), 745, 130,
+        'Female header on the bottom side; the Pi Zero 2 WH plugs in underneath', rails='side')
 
     # ---- anode switches: units (odd tubes) and tens (even tubes)
-    for g, (sel, x0) in enumerate([('SEL_U', 270), ('SEL_T', 270)]):
-        name = 'U' if g == 0 else 'T'
-        y0 = 40 + 90 * g
-        i = g + 1
-        base = 'QN%d' % i
-        add('RG%d' % i, 'Device', 'R', '3.3k', R_FP, {'1': sel, '2': 'QNB_' + name}, x0, y0)
-        add('RP%d' % i, 'Device', 'R', '47k', R_FP, {'1': 'QNB_' + name, '2': 'GND'}, x0 + 25, y0)
-        add(base, 'Transistor_BJT', 'MPSA42', 'MPSA42', TO92,
-            {'B': 'QNB_' + name, 'E': 'GND', 'C': 'QNC_' + name}, x0 + 55, y0,
-            'High-voltage NPN level shifter (300 V)')
-        add('RC%d' % i, 'Device', 'R', '470k', R_FP, {'1': 'QNC_' + name, '2': 'QPB_' + name}, x0 + 85, y0)
-        add('QP%d' % i, 'Transistor_BJT', 'MPSA92', 'MPSA92', TO92,
-            {'B': 'QPB_' + name, 'E': 'HV', 'C': 'ANBUS_' + name}, x0 + 115, y0,
-            'High-voltage PNP high-side anode switch (300 V)')
-        add('RE%d' % i, 'Device', 'R', '100k', R_FP, {'1': 'QPB_' + name, '2': 'HV'}, x0 + 145, y0)
-        add('RD%d' % i, 'Device', 'R', '1M 0.5W (anode pull-down, optional)', R_HV_FP,
-            {'1': 'ANBUS_' + name, '2': 'GND'}, x0 + 175, y0)
+    anode_switch(1, 'U', 'SEL_U', 292, 62)
+    anode_switch(2, 'T', 'SEL_T', 292 + 105, 62)
 
     # ---- BCD drivers (K155ID1 = 74141), tubes, anode resistors
-    drivers = [('U1', 'S', 'Seconds'), ('U2', 'M', 'Minutes'), ('U3', 'H', 'Hours')]
-    for d, (ref, p, label) in enumerate(drivers):
-        x = 40 + 130 * d
-        nets = {'A': '%s_B0' % p, 'B': '%s_B1' % p, 'C': '%s_B2' % p, 'D': '%s_B3' % p,
-                'VCC': '+5V', 'GND': 'GND'}
+    for g, (ref, p, label) in enumerate([('U1', 'S', 'Seconds'), ('U2', 'M', 'Minutes'), ('U3', 'H', 'Hours')]):
+        cx, cy = 80 + 190 * g, 215
+        nets = {'A': '%s_B0' % p, 'B': '%s_B1' % p, 'C': '%s_B2' % p, 'D': '%s_B3' % p, 'VCC': '+5V', 'GND': 'GND'}
         for dig, pin in DRIVER_OUT.items():
             nets[pin] = 'K%s%d' % (p, dig)
-        add(ref, '74xx_IEEE', '74141', 'K155ID1', 'Package_DIP:DIP-16_W7.62mm_Socket', nets, x, 285,
+        add(ref, '74xx_IEEE', '74141', 'K155ID1', 'Package_DIP:DIP-16_W7.62mm_Socket', nets, cx, cy,
             '%s driver. DIP socket; K155ID1 / 74141 equivalent' % label)
-        add('CD%d' % (d + 1), 'Device', 'C', '100nF', C_FP, {'1': '+5V', '2': 'GND'}, x + 45, 245)
-        for k in range(2):      # k=0 units tube (odd NX), k=1 tens tube (even NX)
-            n = 2 * d + k + 1
+        add('CD%d' % (g + 1), 'Device', 'C', '100nF', C_FP, {'1': '+5V', '2': 'GND'}, cx + 20, cy - 46)
+        c = BYREF[ref]
+        xs0 = pin_xy(c, find_pin(c, '16'))[0] + 10.16
+        tx = xs0 + 40.64
+        tubes = []
+        for k in range(2):      # k=0 units tube (odd NX, upper), k=1 tens tube (even NX, lower)
+            n = 2 * g + k + 1
             grp = 'U' if k == 0 else 'T'
+            ty = cy - 20.32 if k == 0 else cy + 22.86      # half-grid offset: tube pins never share a row with driver pins
             tn = {str(dig): 'K%s%d' % (p, dig) for dig in range(10)}
             tn['A'] = 'ANODE_NX%d' % n
             tn['LHDP'] = None
-            add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn,
-                40 + 65 * (n - 1), 390, '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
-            add('RA%d' % n, 'Device', 'R', '12k 0.5W (anode, tune on the bench)', R_HV_FP,
-                {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n}, 40 + 65 * (n - 1), 440)
+            add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn, tx, ty,
+                '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
+            ay = P('NX%d' % n, 'A')[1]
+            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HV_FP, {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
+                P('NX%d' % n, 'A')[0] + STUB + 3.81, ay, rot=270)
+            W('ANODE_NX%d' % n, 'NX%d.A' % n, 'RA%d.2' % n)
+            tubes.append('NX%d' % n)
+        for dig, pin in DRIVER_OUT.items():
+            net = 'K%s%d' % (p, dig)
+            x0, y0 = pin_xy(c, find_pin(c, pin))
+            xd = xs0 + 2.54 * dig
+            ys = [P(t, str(dig))[1] for t in tubes]
+            for t in tubes:
+                HANDLED.add((t, str(dig)))
+            HANDLED.add((ref, pin))
+            seg(net, (x0, y0), (xd, y0))
+            seg(net, (xd, min(ys + [y0])), (xd, max(ys + [y0])))
+            for t, ty in zip(tubes, ys):
+                seg(net, (xd, ty), (P(t, str(dig))[0], ty))
+            LABELS.append(dict(text=net, x=round(x0 + 2.54, 4), y=y0, angle=0))
 
     # ---- LED backlight: 6 common-anode RGB LEDs, one shared switch per colour
     for n in range(1, 7):
-        x = 40 + 40 * (n - 1)
-        add('LED%d' % n, 'Device', 'LED_RAGB', 'RGB common anode (TBD)', 'LED_THT:LED_D5.0mm-4_RGB',
-            {'RK': 'LEDK_R%d' % n, 'A': '+5V', 'GK': 'LEDK_G%d' % n, 'BK': 'LEDK_B%d' % n}, x, 470)
-        for c, col, val in [(0, 'R', '200'), (1, 'G', '120'), (2, 'B', '120')]:
-            add('L%s%d' % (col, n), 'Device', 'R', val + ' (TBD)', R_FP,
-                {'1': 'LEDK_%s%d' % (col, n), '2': 'LED_' + col}, x, 498 + 24 * c)
+        led_unit(n, 85 + 52 * (n - 1), 345)
     for i, col in enumerate('RGB'):
-        x = 330 + 50 * i
+        qx, qy = 480 + 60 * i, 345
         add('QL%d' % (i + 1), 'Transistor_BJT', 'BC337', 'BC337', TO92,
-            {'B': 'QLB_' + col, 'C': 'LED_' + col, 'E': 'GND'}, x, 470)
-        add('RB%d' % (i + 1), 'Device', 'R', '1k', R_FP, {'1': 'PWM_' + col, '2': 'QLB_' + col}, x, 505)
-        add('RL%d' % (i + 1), 'Device', 'R', '10k', R_FP, {'1': 'QLB_' + col, '2': 'GND'}, x, 535)
+            {'B': 'QLB_' + col, 'C': 'LED_' + col, 'E': 'GND'}, qx, qy)
+        xb = BYREF['QL%d' % (i + 1)]['x'] - 5.08
+        add('RL%d' % (i + 1), 'Device', 'R', '10k', R_FP, {'1': 'QLB_' + col, '2': 'GND'}, xb - 3.81, qy + 3.81)
+        add('RB%d' % (i + 1), 'Device', 'R', '1k', R_FP, {'1': 'PWM_' + col, '2': 'QLB_' + col}, xb - 3.81 - 11.43, qy, rot=90)
+        W('QLB_' + col, 'RB%d.2' % (i + 1), 'RL%d.1' % (i + 1), 'QL%d.B' % (i + 1))
 
     # ---- mounting holes
-    for i, (x, y) in enumerate([(500, 40), (520, 40), (500, 60), (520, 60)]):
+    for i, (x, y) in enumerate([(640, 40), (665, 40), (640, 65), (665, 65)]):
         add('H%d' % (i + 1), 'Mechanical', 'MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3_DIN965_Pad_TopBottom',
             {}, x, y)
 
-    # ---- power flags (satisfy ERC: the rails are fed through passive parts)
-    for i, net in enumerate(['+5V', 'GND']):
-        add('#FLG0%d' % (i + 1), 'power', 'PWR_FLAG', 'PWR_FLAG', '', {'1': net}, 500 + 20 * i, 100)
+    finish_pins()
 
 
 # --------------------------------------------------------------------------- schematic writer
-
-def snap(v):
-    return round(v / GRID) * GRID
-
 
 def eff(hide=False, justify=None, size='1.27'):
     e = ['effects', ['font', ['size', size, size]]]
@@ -211,59 +417,168 @@ def eff(hide=False, justify=None, size='1.27'):
     return e
 
 
-def wire(x1, y1, x2, y2, key):
+def wire_node(s, i):
+    (x1, y1), (x2, y2) = s['a'], s['b']
     return ['wire', ['pts', ['xy', num(x1), num(y1)], ['xy', num(x2), num(y2)]],
-            ['stroke', ['width', '0'], ['type', 'default']], ['uuid', S(uid('wire', key))]]
+            ['stroke', ['width', '0'], ['type', 'default']], ['uuid', S(uid('wire', i))]]
 
 
-def label(text, x, y, angle, key):
-    just = 'left bottom' if angle in (0, 90) else 'right bottom'
-    return ['label', S(text), ['at', num(x), num(y), str(angle)], eff(justify=just), ['uuid', S(uid('label', key))]]
+def label_node(d, i):
+    ang = d['angle']
+    just = 'left bottom' if ang in (0, 90) else 'right bottom'
+    return ['label', S(d['text']), ['at', num(d['x']), num(d['y']), str(ang)], eff(justify=just),
+            ['uuid', S(uid('label', i))]]
 
 
-def no_connect(x, y, key):
+def nc_node(x, y, key):
     return ['no_connect', ['at', num(x), num(y)], ['uuid', S(uid('nc', key))]]
 
 
-OUT_ANGLE = {0: 180, 90: 270, 180: 0, 270: 90}    # pin angle -> label angle (text points away from the body)
-OUT_VEC = {0: (-1, 0), 90: (0, 1), 180: (1, 0), 270: (0, -1)}   # sheet-space outward direction
+def rect_bbox(sym):
+    """Bounding box (library coordinates, y up) of the rectangles in a symbol, or None."""
+    xs, ys = [], []
+
+    def walk(n):
+        for ch in n:
+            if isinstance(ch, list) and ch:
+                if ch[0] == 'rectangle':
+                    for k in ('start', 'end'):
+                        pt = sexpr.get(ch, k)
+                        xs.append(float(pt[1]))
+                        ys.append(float(pt[2]))
+                else:
+                    walk(ch)
+    walk(sym)
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
 
 
-def instance_nodes(c, sym, project_uuid=ROOT_UUID):
-    """Return (symbol_node, extra_nodes) for one component."""
+def text_spots(c, sym):
+    """Positions and justification of the Reference and Value texts, kept clear of the wires."""
+    x, y = c['x'], c['y']
+    pins = lib_pins(c['lib'], c['name'])
+    pts = [pin_xy(c, p) for p in pins]
+    bb = rect_bbox(sym) if sym else None
+    if bb and max(bb[2] - bb[0], bb[3] - bb[1]) < 9:      # small body (resistor, capacitor): place by pin layout
+        bb = None
+    if c['lib'] == 'power':
+        out = {}
+        cs, sn = _COS_SIN[c['rot']]
+        for key in ('Reference', 'Value'):
+            pr = [q for q in sexpr.find(sym, 'property') if q[1] == key]
+            at = sexpr.get(pr[0], 'at') if pr else None
+            px, py = (float(at[1]), float(at[2])) if at else (0.0, 0.0)
+            k = 1.9 if c.get('side') else 1.0      # keep the text clear of neighbouring pins' labels
+            px, py = px * k, py * k
+            out[key] = (round(x + px * cs - py * sn, 4), round(y - (px * sn + py * cs), 4), None)
+        return out
+    if not pts:
+        return {'Reference': (x, y - 4, None), 'Value': (x, y + 4, None)}
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    if bb:
+        cs, sn = _COS_SIN[c['rot']]
+        corners = [(bx * cs - by * sn, bx * sn + by * cs) for bx in (bb[0], bb[2]) for by in (bb[1], bb[3])]
+        left = x + min(q[0] for q in corners)
+        right = x + max(q[0] for q in corners)
+        top = y - max(q[1] for q in corners)
+        bottom = y - min(q[1] for q in corners)
+        return {'Reference': (left + 1.27, top - 1.8, 'left'), 'Value': (left + 1.27, bottom + 1.8, 'left')}
+    if max(xs) - min(xs) < 0.1:          # vertical two-pin part: text to the right
+        dx = 4.4 if c['name'] in ('C_Polarized', 'D_Zener', 'Polyfuse') else 2.2
+        if c.get('tside') == 'left':
+            return {'Reference': (x - dx, y, 'right'), 'Value': (x - dx, y + 2.54, 'right')}
+        return {'Reference': (x + dx, y, 'left'), 'Value': (x + dx, y + 2.54, 'left')}
+    if max(ys) - min(ys) < 0.1:          # horizontal two-pin part: text above / below
+        return {'Reference': (x, y - 3.2, None), 'Value': (x, y + 3.2, None)}
+    if max(xs) - min(xs) > 8 and min(xs) < x - 1 and max(xs) > x + 1:
+        return {'Reference': (x, min(ys) - 3.5, None), 'Value': (x, max(ys) + 3.5, None)}
+    return {'Reference': (max(xs) + 2.2, y - 1.4, 'left'), 'Value': (max(xs) + 2.2, y + 1.4, 'left')}
+
+
+def instance_node(c, sym, project_uuid=ROOT_UUID):
     ref, x, y = c['ref'], c['x'], c['y']
-    pins = lib.pins(sym) if sym else []
     power = c['lib'] == 'power'
-    ys = [y - p['y'] for p in pins] or [y]
-    ytop, ybot = min(ys) - 5.08, max(ys) + 5.08
-    node = ['symbol', ['lib_id', S('%s:%s' % (c['lib'], c['name']))], ['at', num(x), num(y), '0'], ['unit', '1'],
-            ['exclude_from_sim', 'no'], ['in_bom', 'no' if power else 'yes'],
+    node = ['symbol', ['lib_id', S('%s:%s' % (c['lib'], c['name']))], ['at', num(x), num(y), str(c['rot'])]]
+    if c.get('mirror'):
+        node.append(['mirror', 'x'])
+    node += [['unit', '1'], ['exclude_from_sim', 'no'], ['in_bom', 'no' if power else 'yes'],
             ['on_board', 'no' if power else 'yes'], ['dnp', 'no'], ['uuid', S(uid('sym', ref))]]
-    refprops = [('Reference', ref, (x, ytop), False), ('Value', c['value'], (x, ybot), False),
-                ('Footprint', c['fp'], (x, y), True), ('Datasheet', '~', (x, y), True),
-                ('Description', c['desc'] or lib.prop(sym, 'Description') if sym else '', (x, y), True)]
-    for key, val, (px, py), hide in refprops:
-        node.append(['property', S(key), S(val), ['at', num(px), num(py), '0'], eff(hide=hide)])
-    extras = []
-    for p in pins:
+    spots = text_spots(c, sym)
+    desc = c['desc'] or (lib.prop(sym, 'Description') if sym else '')
+    for key, val, hide in [('Reference', ref, ref.startswith('#')), ('Value', c['value'], c['name'] == 'PWR_FLAG'),
+                           ('Footprint', c['fp'], True), ('Datasheet', '~', True), ('Description', desc, True)]:
+        px, py, just = spots.get(key, (x, y, None))
+        if c['rot'] == 180 and just:         # KiCad mirrors justification with the symbol
+            just = {'left': 'right', 'right': 'left'}[just]
+        node.append(['property', S(key), S(val), ['at', num(px), num(py), '90' if c['rot'] in (90, 270) else '0'],
+                     eff(hide=hide, justify=just)])
+    for p in lib_pins(c['lib'], c['name']):
         node.append(['pin', S(p['number']), ['uuid', S(uid('pin', ref, p['number']))]])
-        px, py = x + p['x'], y - p['y']
-        if p['number'] in c['nets']:
-            net = c['nets'][p['number']]
-        elif p['name'] in c['nets']:
-            net = c['nets'][p['name']]
-        else:
-            net = None          # not mentioned: leave the pin explicitly unconnected
-        if net is None:
-            if not p['hidden']:
-                extras.append(no_connect(px, py, (ref, p['number'])))
-            continue
-        dx, dy = OUT_VEC[int(p['angle']) % 360]
-        ex, ey = px + dx * GRID, py + dy * GRID
-        extras.append(wire(px, py, ex, ey, (ref, p['number'])))
-        extras.append(label(net, ex, ey, OUT_ANGLE[int(p['angle']) % 360], (ref, p['number'])))
     node.append(['instances', ['project', S(PROJECT), ['path', S('/' + project_uuid), ['reference', S(ref)], ['unit', '1']]]])
-    return node, extras
+    return node
+
+
+def on_segment(pt, a, b, strict):
+    """pt lies on the axis-aligned segment a-b (strict: not at an endpoint)."""
+    if a[0] == b[0] == pt[0]:
+        lo, hi = sorted((a[1], b[1]))
+        return (lo < pt[1] < hi) if strict else (lo <= pt[1] <= hi)
+    if a[1] == b[1] == pt[1]:
+        lo, hi = sorted((a[0], b[0]))
+        return (lo < pt[0] < hi) if strict else (lo <= pt[0] <= hi)
+    return False
+
+
+def check_wiring():
+    """No wire end or pin may touch a wire of another net (that would short them in KiCad)."""
+    errors = []
+    pins = []
+    for c in COMPONENTS:
+        for p in lib_pins(c['lib'], c['name']):
+            pins.append((net_of_pin(c, p), pin_xy(c, p), c['ref'], p['number']))
+    for i, s in enumerate(SEGS):
+        for t in SEGS[i + 1:]:
+            if s['net'] == t['net']:
+                continue
+            for e, o in ((s['a'], t), (s['b'], t), (t['a'], s), (t['b'], s)):
+                if on_segment(e, o['a'], o['b'], False):
+                    errors.append('wire end %s of %s touches a wire of %s' % (e, s['net'] if o is t else t['net'], o['net']))
+            hs = s['a'][1] == s['b'][1]
+            ht = t['a'][1] == t['b'][1]
+            if hs == ht:                 # parallel: collinear overlap?
+                k = 1 if hs else 0
+                if s['a'][k] == t['a'][k]:
+                    j = 0 if hs else 1
+                    lo = max(min(s['a'][j], s['b'][j]), min(t['a'][j], t['b'][j]))
+                    hi = min(max(s['a'][j], s['b'][j]), max(t['a'][j], t['b'][j]))
+                    if lo < hi:
+                        errors.append('wires of %s and %s overlap at %s' % (s['net'], t['net'], s['a']))
+    for net, xy, ref, pn in pins:
+        for s in SEGS:
+            if s['net'] != net and on_segment(xy, s['a'], s['b'], False):
+                errors.append('pin %s.%s (%s) touches a wire of %s' % (ref, pn, net, s['net']))
+    return errors
+
+
+def junctions():
+    """Points where three or more connections meet (wire ends, wires passing through, pins)."""
+    count = {}
+    for s in SEGS:
+        for e in (s['a'], s['b']):
+            count[e] = count.get(e, 0) + 1
+    for c in COMPONENTS:
+        for p in lib_pins(c['lib'], c['name']):
+            xy = pin_xy(c, p)
+            count[xy] = count.get(xy, 0) + 1
+    pts = set(count)
+    out = []
+    for q in sorted(pts):
+        n = count[q]
+        for s in SEGS:
+            if on_segment(q, s['a'], s['b'], True):
+                n += 2
+        if n >= 3 and any(q in (s['a'], s['b']) or on_segment(q, s['a'], s['b'], True) for s in SEGS):
+            out.append(q)
+    return out
 
 
 def canonical_tube_library(outdir):
@@ -308,33 +623,33 @@ def write_tables(outdir):
 
 def generate(outdir):
     build()
+    errors = check_wiring()
+    if errors:
+        raise SystemExit('wiring errors:\n  ' + '\n  '.join(errors[:40]))
     os.makedirs(outdir, exist_ok=True)
     global _tube
     _tube = canonical_tube_library(outdir)
-    libsyms, seen = [], {}
-    nodes, extras = [], []
+    libsyms, seen, nodes = [], {}, []
     for c in COMPONENTS:
-        c['x'], c['y'] = snap(c['x']), snap(c['y'])
         key = '%s:%s' % (c['lib'], c['name'])
-        if c['lib'] == 'NixieClock':
-            sym = _tube
-        else:
-            sym = lib.flatten(c['lib'], c['name'])
+        sym = _tube if c['lib'] == 'NixieClock' else lib.flatten(c['lib'], c['name'])
         if key not in seen:
             seen[key] = sym
             emb = sexpr.parse(sexpr.dump(sym))     # deep copy
             emb[1] = S(key)
             libsyms.append(emb)
-        n, ex = instance_nodes(c, sym)
-        nodes.append(n)
-        extras.extend(ex)
+        nodes.append(instance_node(c, sym))
+    extras = [wire_node(s, i) for i, s in enumerate(SEGS)]
+    extras += [label_node(d, i) for i, d in enumerate(LABELS)]
+    for q in junctions():
+        extras.append(['junction', ['at', num(q[0]), num(q[1])], ['diameter', '0'], ['color', '0', '0', '0', '0'],
+                       ['uuid', S(uid('junction', q))]])
+    for c in COMPONENTS:
+        for (x, y, pn) in c.get('nc', []):
+            extras.append(nc_node(x, y, (c['ref'], pn)))
 
     notes = []
-    for text, x, y in [('POWER INPUT (single 5 V supply)', 25, 25), ('HIGH VOLTAGE MODULE + TEST POINTS', 25, 85),
-                       ('RASPBERRY PI HEADER (bottom side)', 290, 150), ('ANODE SWITCH: UNITS TUBES (NX1, NX3, NX5)', 235, 25),
-                       ('ANODE SWITCH: TENS TUBES (NX2, NX4, NX6)', 235, 115),
-                       ('BCD DRIVERS (K155ID1) + TUBES: cathodes of each pair are paralleled', 25, 230),
-                       ('LED BACKLIGHT: 6 common-anode RGB LEDs, one switch per colour', 25, 450)]:
+    for text, x, y in NOTES:
         notes.append(['text', S(text), ['exclude_from_sim', 'no'], ['at', num(x), num(y), '0'],
                       eff(justify='left bottom', size='2.54'), ['uuid', S(uid('note', text))]])
 
@@ -355,6 +670,14 @@ def generate(outdir):
         with open(pro, 'w') as f:
             f.write('{\n  "meta": {\n    "filename": "%s.kicad_pro",\n    "version": 3\n  }\n}\n' % PROJECT)
     return path
+
+
+NOTES = [('POWER INPUT (single 5 V supply)', 25, 30), ('HIGH VOLTAGE MODULE + TEST POINTS', 25, 108),
+         ('RASPBERRY PI HEADER (bottom side)', 700, 85), ('ANODE SWITCH: UNITS TUBES (NX1, NX3, NX5)', 270, 22),
+         ('ANODE SWITCH: TENS TUBES (NX2, NX4, NX6)', 375, 22),
+         ('SECONDS: driver U1, tubes NX1 (units) and NX2 (tens)', 30, 148),
+         ('MINUTES: driver U2, tubes NX3 and NX4', 220, 148), ('HOURS: driver U3, tubes NX5 and NX6', 410, 148),
+         ('LED BACKLIGHT: 6 common-anode RGB LEDs, one switch per colour', 30, 300)]
 
 
 _tube = None
