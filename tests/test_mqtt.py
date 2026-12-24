@@ -1,0 +1,203 @@
+"""Tests for nixie_mqtt.py and its wiring into clock_queue.py (no broker needed).
+
+Run from the repo root:  python3 -m unittest discover -s tests -v
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+import test_clock_queue  # noqa: F401  (installs the fake RPi.GPIO)
+import clock_queue as c
+import nixie_mqtt as m
+
+STATE = {'mode': 'normal', 'red': 10, 'green': 20, 'blue': 30,
+         'on_delay': 0.01, 'off_delay': 0}
+
+
+class FakeClient(object):
+    def __init__(self):
+        self.published = []
+        self.subscribed = []
+        self.will = None
+        self.auth = None
+        self.started = None
+        self.stopped = False
+        self.fail_publish = False
+
+    def username_pw_set(self, u, p): self.auth = (u, p)
+    def will_set(self, topic, payload, qos=0, retain=False): self.will = (topic, payload, retain)
+    def reconnect_delay_set(self, **kw): pass
+    def connect_async(self, host, port): self.started = (host, port)
+    def loop_start(self): pass
+    def loop_stop(self): self.stopped = True
+    def disconnect(self): pass
+    def subscribe(self, topics): self.subscribed.extend(t for t, _ in topics)
+
+    def publish(self, topic, payload, qos=0, retain=False):
+        if self.fail_publish:
+            raise IOError("boom")
+        self.published.append((topic, payload, retain))
+
+
+class Msg(object):
+    def __init__(self, topic, payload, retain=False):
+        self.topic, self.payload, self.retain = topic, payload.encode(), retain
+
+
+def make(submit=None, state=None):
+    client = FakeClient()
+    calls = []
+    bridge = m.MqttBridge(
+        {'host': 'h', 'port': 1883, 'base': 'nixieclock', 'client_id': 'x',
+         'username': 'u', 'password': 'p'},
+        submit or (lambda *a: calls.append(a)),
+        lambda: dict(state or STATE), client=client)
+    return bridge, client, calls
+
+
+class ConfigTests(unittest.TestCase):
+    def test_disabled_without_host(self):
+        self.assertIsNone(m.config_from_env({}))
+
+    def test_defaults_and_overrides(self):
+        cfg = m.config_from_env({'NIXIE_MQTT_HOST': 'b'})
+        self.assertEqual((cfg['port'], cfg['base'], cfg['username']), (1883, 'nixieclock', None))
+        cfg = m.config_from_env({'NIXIE_MQTT_HOST': 'b', 'NIXIE_MQTT_PORT': '8883',
+                                 'NIXIE_MQTT_USER': 'u', 'NIXIE_MQTT_PASSWORD': 'p',
+                                 'NIXIE_MQTT_BASE': '/home/clock/'})
+        self.assertEqual((cfg['port'], cfg['username'], cfg['password'], cfg['base']),
+                         (8883, 'u', 'p', 'home/clock'))
+
+    def test_bad_port_disables(self):
+        self.assertIsNone(m.config_from_env({'NIXIE_MQTT_HOST': 'b', 'NIXIE_MQTT_PORT': 'x'}))
+
+
+class ParseTests(unittest.TestCase):
+    def p(self, topic, payload):
+        return m.parse_command('nixieclock', topic, payload)
+
+    def test_commands(self):
+        self.assertEqual(self.p('nixieclock/dutycycle/red/set', '80'), ('dutycycle', 'red', '80'))
+        self.assertEqual(self.p('nixieclock/dutycycle/all/set', 'ON'), ('dutycycle', 'all', '100'))
+        self.assertEqual(self.p('nixieclock/dutycycle/all/set', 'off'), ('dutycycle', 'all', '0'))
+        self.assertEqual(self.p('nixieclock/delay/off/set', ' 0.002 '), ('delay', 'off', '0.002'))
+        self.assertEqual(self.p('nixieclock/mode/set', 'LowPower'), ('mode', 'lowpower', 'lowpower'))
+
+    def test_other_topics_ignored(self):
+        for t in ('nixieclock/dutycycle/red', 'other/mode/set', 'nixieclock/bogus/set',
+                  'nixieclock/dutycycle/red/extra/set', 'nixieclock/status'):
+            self.assertIsNone(self.p(t, '1'), t)
+
+
+class BridgeTests(unittest.TestCase):
+    def test_setup(self):
+        b, client, _ = make()
+        self.assertEqual(client.auth, ('u', 'p'))
+        self.assertEqual(client.will, ('nixieclock/status', 'offline', True))
+        b.start()
+        self.assertEqual(client.started, ('h', 1883))
+
+    def test_connect_subscribes_and_publishes_retained_state(self):
+        b, client, _ = make()
+        b._on_connect(client, None, {}, 0)
+        self.assertEqual(sorted(client.subscribed), [
+            'nixieclock/delay/+/set', 'nixieclock/dutycycle/+/set', 'nixieclock/mode/set'])
+        pub = dict((t, (p, r)) for t, p, r in client.published)
+        self.assertEqual(pub['nixieclock/status'], ('online', True))
+        self.assertEqual(pub['nixieclock/dutycycle/red'], ('10', True))
+        self.assertEqual(pub['nixieclock/dutycycle/blue'], ('30', True))
+        self.assertEqual(pub['nixieclock/delay/on'], ('0.01', True))
+        self.assertEqual(pub['nixieclock/mode'], ('normal', True))
+
+    def test_refused_connection_does_nothing(self):
+        b, client, _ = make()
+        b._on_connect(client, None, {}, 5)
+        self.assertEqual((client.subscribed, client.published), ([], []))
+
+    def test_message_is_submitted(self):
+        b, client, calls = make()
+        b._on_message(client, None, Msg('nixieclock/dutycycle/red/set', '80'))
+        self.assertEqual(calls, [('dutycycle', 'red', '80')])
+
+    def test_retained_commands_ignored(self):
+        b, client, calls = make()
+        b._on_message(client, None, Msg('nixieclock/mode/set', 'lowpower', retain=True))
+        self.assertEqual(calls, [])
+
+    def test_rejected_command_resyncs_state(self):
+        def reject(*a): raise ValueError("nope")
+        b, client, _ = make(submit=reject)
+        b._on_message(client, None, Msg('nixieclock/dutycycle/red/set', '999'))
+        self.assertIn(('nixieclock/dutycycle/red', '10', True), client.published)
+
+    def test_unexpected_errors_and_bad_payload_do_not_raise(self):
+        def explode(*a): raise RuntimeError("bug")
+        b, client, _ = make(submit=explode)
+        b._on_message(client, None, Msg('nixieclock/mode/set', 'normal'))
+        bad = Msg('nixieclock/mode/set', 'x'); bad.payload = b'\xff\xfe'
+        b._on_message(client, None, bad)
+
+    def test_publish_failure_does_not_raise(self):
+        b, client, _ = make()
+        client.fail_publish = True
+        b.publish_state()
+
+    def test_stop_says_offline(self):
+        b, client, _ = make()
+        b.stop()
+        self.assertIn(('nixieclock/status', 'offline', True), client.published)
+        self.assertTrue(client.stopped)
+
+
+class WiringTests(unittest.TestCase):
+    """The bridge's submit callback is clock_queue.submitCommand."""
+
+    def setUp(self):
+        while not c.CommandQueue.empty():
+            c.CommandQueue.get_nowait()
+
+    def test_valid_command_is_queued_validated(self):
+        c.submitCommand('dutycycle', 'red', '80.4')
+        self.assertEqual(c.CommandQueue.get_nowait(), ('dutycycle', 'red', 80))
+        c.submitCommand('delay', 'off', '0.002')
+        self.assertEqual(c.CommandQueue.get_nowait(), ('delay', 'off', 0.002))
+        c.submitCommand('mode', 'lowpower', 'lowpower')
+        self.assertEqual(c.CommandQueue.get_nowait(), ('mode', 'lowpower', 0))
+
+    def test_invalid_commands_raise_and_queue_nothing(self):
+        for args in (('dutycycle', 'red', '101'), ('dutycycle', 'red', 'nan'),
+                     ('dutycycle', 'red', 'inf'), ('dutycycle', 'pink', '5'),
+                     ('delay', 'on', '0'), ('delay', 'off', 'x'), ('mode', 'turbo', 'turbo'),
+                     ('bogus', 'a', 'b')):
+            with self.assertRaises(ValueError):
+                c.submitCommand(*args)
+        self.assertTrue(c.CommandQueue.empty())
+
+    def test_full_queue_raises(self):
+        for _ in range(10):
+            c.submitCommand('mode', 'normal', 'normal')
+        with self.assertRaises(ValueError):
+            c.submitCommand('mode', 'normal', 'normal')
+
+    def test_end_to_end_with_fake_client(self):
+        b, client, _ = make()
+        b.submit, b.get_state = c.submitCommand, c.getState
+        old, c.mqtt_bridge = c.mqtt_bridge, b
+        try:
+            b._on_message(client, None, Msg('nixieclock/dutycycle/green/set', '42'))
+            c.applyCommand(c.CommandQueue.get_nowait())
+            c.publishState()
+        finally:
+            c.mqtt_bridge = old
+        self.assertIn(('nixieclock/dutycycle/green', '42', True), client.published)
+
+    def test_start_without_host_is_disabled(self):
+        os.environ.pop('NIXIE_MQTT_HOST', None)
+        c.mqtt_bridge = None
+        c.startMqtt()
+        self.assertIsNone(c.mqtt_bridge)
+
+
+if __name__ == '__main__':
+    unittest.main()

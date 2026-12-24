@@ -2,10 +2,11 @@
 
 ```
 clock_queue.py     The current, deployed clock (what rc.local runs).  <- the only "real" program
+nixie_mqtt.py      Optional MQTT bridge used by clock_queue.py (see docs/MQTT.md)
 tools/             Standalone hardware test / experiment scripts (run with sudo on the Pi)
 tests/             Unit tests (fake RPi.GPIO, run anywhere): python3 -m unittest discover -s tests -v  (needs flask)
 archive/           Earlier iterations of the clock, kept for history only
-docs/              This documentation
+docs/              This documentation (docs/openhab/ has sample OpenHAB .things / .items)
 vendor/            Third-party code, kept locally for reference. IGNORED BY GIT, never commit it.
 ```
 

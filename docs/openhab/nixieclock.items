@@ -1,0 +1,11 @@
+// Items for the Nixie Clock Thing in nixieclock.things. See docs/MQTT.md.
+
+Group gNixieClock "Nixie Clock"
+
+Dimmer NixieClock_Red       "Backlight red [%d %%]"    (gNixieClock) { channel="mqtt:topic:nixieclock:red" }
+Dimmer NixieClock_Green     "Backlight green [%d %%]"  (gNixieClock) { channel="mqtt:topic:nixieclock:green" }
+Dimmer NixieClock_Blue      "Backlight blue [%d %%]"   (gNixieClock) { channel="mqtt:topic:nixieclock:blue" }
+Dimmer NixieClock_Backlight "Backlight (all)"          (gNixieClock) { channel="mqtt:topic:nixieclock:backlight" }
+Switch NixieClock_LowPower  "Low power mode"           (gNixieClock) { channel="mqtt:topic:nixieclock:lowpower" }
+Number NixieClock_OnDelay   "Tube on time [%.3f s]"    (gNixieClock) { channel="mqtt:topic:nixieclock:onDelay" }
+Number NixieClock_OffDelay  "Tube off time [%.3f s]"   (gNixieClock) { channel="mqtt:topic:nixieclock:offDelay" }
