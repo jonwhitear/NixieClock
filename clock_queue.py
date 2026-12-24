@@ -8,6 +8,7 @@
 import RPi.GPIO as GPIO
 import time
 import datetime
+import os
 import sys
 import subprocess
 import random
@@ -21,8 +22,20 @@ except ImportError:
 
 from flask import Flask, jsonify, abort
 
-lock = threading.Lock()
+VERSION = "Python Nixie Clock, version 241224.1"
+
+# Commands from the web API are put on this queue and applied by varThread.
+# queue.Queue is thread safe, so no extra lock is needed.
 CommandQueue = queue.Queue(10)
+
+# Set to ask all worker threads to stop.
+exit_event = threading.Event()
+
+# Allowed range for the tube timing commands, in seconds. on_delay must be
+# > 0 (randomiser divides by on_delay + off_delay and a tube that is never on
+# is pointless); off_delay is capped so a typo can't freeze the display.
+ON_DELAY_RANGE = (0.001, 0.05)
+OFF_DELAY_RANGE = (0.0, 0.1)
 
 # LED pin mapping.
 red = 27
@@ -46,8 +59,8 @@ microseconds = 0
 on_delay = 0.01
 off_delay = 0
 
-exitflag = 0
 mode = 'normal'
+saved_dutycycles = (50, 50, 50)   # restored when leaving lowpower
 
 class Driver:
    #Common base class for driver chips
@@ -138,6 +151,55 @@ def randomiser(duration,on_delay,off_delay):
         for y in range (0, innerloops):
             displayDigits(d1,d2,d3,d4,d5,d6,on_delay,off_delay)
 
+def applyCommand(cmd):
+    #Apply one (type, key, value) command taken from CommandQueue.
+    global red_dutycycle, blue_dutycycle, green_dutycycle
+    global on_delay, off_delay, mode, saved_dutycycles
+
+    type, key, value = cmd
+
+    if type == 'mode':
+        print("Setting mode to ", key)
+        if key == 'lowpower' and mode != 'lowpower':
+            mode = key
+            saved_dutycycles = (red_dutycycle, green_dutycycle, blue_dutycycle)
+            red_dutycycle = 0
+            blue_dutycycle = 0
+            green_dutycycle = 0
+            off_delay = 0.005
+            on_delay = 0.005
+        elif key == 'normal' and mode != 'normal':
+            mode = key
+            red_dutycycle, green_dutycycle, blue_dutycycle = saved_dutycycles
+            off_delay = 0
+            on_delay = 0.01
+
+    elif type == 'dutycycle' and mode == 'lowpower':
+        print("Ignoring dutycycle setting, as mode is lowpower")
+
+    elif type == 'dutycycle':
+        print("Setting", key, "duty cycle/s to ", value)
+        if key == 'red':
+            red_dutycycle = value
+        elif key == 'blue':
+            blue_dutycycle = value
+        elif key == 'green':
+            green_dutycycle = value
+        else: #all
+            red_dutycycle = value
+            blue_dutycycle = value
+            green_dutycycle = value
+
+    elif type == 'delay':
+        print("Setting", key, "delay to ", value)
+        if key == 'on':
+            on_delay = value
+        else: #off
+            off_delay = value
+
+    else: # something strange
+        print("Unrecognised command")
+
 class varThread (threading.Thread):
     def __init__(self):
         threading.Thread.__init__(self)
@@ -151,75 +213,29 @@ class varThread (threading.Thread):
         global seconds
         global tensseconds
         global microseconds
-        
-        global red_dutycycle
-        global blue_dutycycle
-        global green_dutycycle
-        
-        global on_delay
-        global off_delay
-        global mode
-        # Repeatedly get the current time of day and set vars.
-        # (the time retrieved will be in UTC; you'll want to adjust for your
-        # time zone)
-        while not exitflag:
+
+        # Repeatedly get the current local time of day and set vars
+        # (set the Pi's timezone with raspi-config).
+        while not exit_event.is_set():
             t_now = datetime.datetime.now()
-            #set vars
+            #set vars (integer maths, so the digits are ints not floats)
             hours = t_now.hour % 10
-            tenshours = (t_now.hour - hours) / 10
+            tenshours = t_now.hour // 10
             minutes = t_now.minute % 10
-            tensminutes = (t_now.minute - minutes ) /10
+            tensminutes = t_now.minute // 10
             seconds = t_now.second % 10
-            tensseconds = (t_now.second - seconds ) /10
+            tensseconds = t_now.second // 10
             microseconds = t_now.microsecond
 
-            lock.acquire()
-            if not CommandQueue.empty():
-                print ("Getting type, key, value from command queue")
-                type, key, value = CommandQueue.get()
+            try:
+                cmd = CommandQueue.get_nowait()
+            except queue.Empty:
+                cmd = None
+            if cmd is not None:
+                print("Got command from queue: ", cmd)
+                applyCommand(cmd)
 
-                if type == 'mode':
-                    print ("Setting mode to ", key)
-                    if key == 'lowpower':
-                        mode = key
-                        red_dutycycle = 0
-                        blue_dutycycle = 0
-                        green_dutycycle = 0
-                        off_delay = 0.005
-                        on_delay = 0.005
-                    elif key == 'normal':
-                        mode = key
-                        off_delay = 0
-                        on_delay = 0.01
-
-                elif (type == 'dutycycle') and (mode == 'lowpower'):
-                    print ("Ignoring dutycycle setting, as mode is lowpower")
-                                    
-                elif (type == 'dutycycle') and (mode == 'normal'):
-                    print ("Setting", key, "duty cycle/s to ", value)
-                    if key == 'red':
-                        red_dutycycle = value
-                    elif key == 'blue':
-                        blue_dutycycle = value
-                    elif key == 'green':
-                        green_dutycycle = value
-                    else: #all
-                        red_dutycycle = value
-                        blue_dutycycle = value
-                        green_dutycycle = value
-
-                elif type == 'delay':
-                    print ("Setting", key, "delay to ", value)
-                    if key == 'on':
-                        on_delay = value
-                    else: #off
-                        off_delay = value
-
-                else: # something strage
-                    print ("Unrecognised command")
- 
-            lock.release()
-            time.sleep(0.1)
+            exit_event.wait(0.1)
 
 class backlightThread (threading.Thread):
     def __init__(self):
@@ -240,28 +256,82 @@ class backlightThread (threading.Thread):
         GREEN.start(0)
         BLUE.start(0)
         
-        while not exitflag:
+        while not exit_event.is_set():
             RED.ChangeDutyCycle(red_dutycycle)
             BLUE.ChangeDutyCycle(blue_dutycycle)
             GREEN.ChangeDutyCycle(green_dutycycle)
-            time.sleep(1)
+            exit_event.wait(1)
+
+        RED.stop()
+        GREEN.stop()
+        BLUE.stop()
 
 class displayThread (threading.Thread):
     def __init__(self):
         threading.Thread.__init__(self)
     def run(self):
         print("DISPLAY thread: run")
-        global t_now
-        global on_delay
-        global off_delay
-        while not exitflag:
-            #if we're at 30 seconds past the minute, call a 2 second randomiser
-            if t_now.second == 30:
+        last_random_minute = None
+        while not exit_event.is_set():
+            #at 30 seconds past each minute, run the 1 second randomiser once
+            now = t_now
+            if now.second == 30 and last_random_minute != now.minute:
+                last_random_minute = now.minute
                 randomiser(1,on_delay,off_delay)
             # display the time
             displayDigits(tenshours,hours,tensminutes,minutes,tensseconds,seconds,on_delay,off_delay)
 
+def enqueue(command):
+    #Put a command on the queue without blocking; 503 if it is full.
+    try:
+        CommandQueue.put_nowait(command)
+    except queue.Full:
+        print("Command queue full... failing")
+        abort(503, "Command Queue Full")
+
+def create_app():
+    app = Flask(__name__)
+
+    @app.route('/')
+    def hello_world():
+        print("Returning version info")
+        return VERSION
+
+    @app.route('/dutycycle/<string:colour>/<int:dutycycle>', methods=['PUT'])
+    def putdutycycle(colour, dutycycle):
+        if colour not in ('red', 'green', 'blue', 'all'):
+            abort(400, "Invalid Colour")
+        if not (0 <= dutycycle <= 100):
+            abort(400, "Invalid Duty Cycle")
+        enqueue(('dutycycle', colour, dutycycle))
+        return jsonify({colour: dutycycle})
+
+    @app.route('/delay/<string:type>/<string:delay>', methods=['PUT'])
+    def putdelay(type, delay):
+        if type not in ('on', 'off'):
+            abort(400, "Invalid Type")
+        try:
+            value = float(delay)
+        except ValueError:
+            abort(400, "Invalid Delay")
+        low, high = ON_DELAY_RANGE if type == 'on' else OFF_DELAY_RANGE
+        # Written as "not in range" so that nan is rejected too.
+        if not (low <= value <= high):
+            abort(400, "Delay must be between %s and %s seconds" % (low, high))
+        enqueue(('delay', type, value))
+        return jsonify({type: value})
+
+    @app.route('/mode/<string:mode>', methods=['PUT'])
+    def putmode(mode):
+        if mode not in ('lowpower', 'normal'):
+            abort(400, "Invalid Mode")
+        enqueue(('mode', mode, 0))
+        return jsonify({'mode': mode})
+
+    return app
+
 def main():
+    threads = []
     try:
         GPIO.setmode(GPIO.BCM)
         GPIO.setwarnings(False)
@@ -282,7 +352,7 @@ def main():
 
         GPIO.setup(MyAnodePin[0], GPIO.OUT)
         GPIO.setup(MyAnodePin[1], GPIO.OUT)
-        
+
         GPIO.setup(red, GPIO.OUT)
         GPIO.setup(green, GPIO.OUT)
         GPIO.setup(blue, GPIO.OUT)
@@ -299,100 +369,30 @@ def main():
             for y in range (0, loops):
                 displayDigits(x,x,x,x,x,x,on_delay,off_delay)
 
-        #Done with init
-        #spin up threads
-        
-        # Create new threads
-        myVarThread = varThread()
-        myBacklightThread = backlightThread()
-        myDisplayThread = displayThread()
+        #Done with init, spin up threads
+        threads = [varThread(), backlightThread(), displayThread()]
+        for t in threads:
+            t.start()
 
-        # Start new Threads
-        myVarThread.start()
-        myBacklightThread.start()
-        myDisplayThread.start()
-        
-        #start the web api (in the main thread)
+        #start the web api (in the main thread). Returns on Ctrl-C.
+        # NIXIE_HOST / NIXIE_PORT override the defaults, e.g. NIXIE_HOST=127.0.0.1
+        # to stop the (unauthenticated) API being reachable from the network.
         print("MAIN thread:")
-        app = Flask(__name__)
-
-        @app.route('/')
-        def hello_world():
-            print ("Returning version info")
-            return "Python Nixie Clock, version 200221.1"
-
-        @app.route('/dutycycle/<string:colour>/<int:dutycycle>', methods=['PUT'])
-        def putdutycycle(colour,dutycycle):
-            if (colour == 'red') or (colour == 'blue') or (colour == 'green') or (colour == 'all'):
-                if (dutycycle >= 0) and (dutycycle <= 100):
-                    print ("Acquiring lock")
-                    lock.acquire()
-                    if not CommandQueue.full():
-                        print ("Adding colour, duty cycle to command queue")
-                        CommandQueue.put(('dutycycle',colour,dutycycle))
-                        print ("Releasing lock")
-                        lock.release()
-                        return jsonify({colour: dutycycle})
-                    else:
-                        print ("Releasing lock")
-                        lock.release()
-                        print ("Command queue full... failing")
-                        abort(404)
-                else: #invalid dutcycle
-                    abort(400, "Invalid Duty Cycle")
-            else:
-                abort(404, "Invalid Colour")
-
-        @app.route('/delay/<string:type>/<float:delay>', methods=['PUT'])
-        def putdelay(type, delay):
-            if (type == 'on') or (type == 'off'):
-                print ("Acquiring lock")
-                lock.acquire()
-                if not CommandQueue.full():
-                    print ("Adding type, delay to command queue")
-                    CommandQueue.put(('delay',type,delay))
-                    print ("Releasing lock")
-                    lock.release()
-                    return jsonify({type: delay})
-                else:
-                    print ("Releasing lock")
-                    lock.release()
-                    print ("Command queue full... failing")
-                    abort(404, "Command Queue Full")
-            else:
-                abort(404, "Invalid Type")
-
-        @app.route('/mode/<string:mode>', methods=['PUT'])
-        def putmode(mode):
-            if (mode == 'lowpower') or (mode == 'normal'):
-                print ("Acquiring lock")
-                lock.acquire()
-                if not CommandQueue.full():
-                    print ("Adding mode to command queue")
-                    CommandQueue.put(('mode',mode,0))
-                    print ("Releasing lock")
-                    lock.release()
-                    return jsonify({'mode': mode})
-                else:
-                    print ("Command queue full... failing")
-                    abort(404)
-                    print ("Releasing lock")
-                    lock.release()
-
-        app.run(debug=False, host='0.0.0.0')
+        app = create_app()
+        app.run(debug=False,
+                host=os.environ.get('NIXIE_HOST', '0.0.0.0'),
+                port=int(os.environ.get('NIXIE_PORT', '5000')))
 
     except KeyboardInterrupt:
         print('Interrupted')
-        exitflag = 1
-        # Wait for all threads to complete
-        myVarThread.join()
-        myBacklightThread.join()
-        myDisplayThread.join()
-        print ("Exiting Main Thread")
 
     finally:
-        # Cleanup GPIO on exit. Otherwise, you'll get a warning next time toy
-        # configure the pins.
+        # Stop and wait for the worker threads, then cleanup GPIO on exit.
+        # Otherwise, you'll get a warning next time you configure the pins.
+        exit_event.set()
+        for t in threads:
+            t.join()
+        print("Exiting Main Thread")
         GPIO.cleanup()
 
 if __name__ == "__main__":
