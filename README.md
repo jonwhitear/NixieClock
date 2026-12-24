@@ -1,6 +1,14 @@
 # NixieClock
 A clock using "nixie" numerical indicator tubes with LED backlights. Written in Python using a Flask web app to expose the API, which allows you to control the brightness of the nixies, and the brightness and colour of the LED backlights.
 
+## Documentation
+
+- [Architecture, hardware pinout and known issues](docs/ARCHITECTURE.md)
+- [HTTP API](docs/API.md)
+- [Repository layout](docs/REPO_LAYOUT.md)
+
+Third-party code in `vendor/` is local reference only and is git-ignored.
+
 ## Install
 
 Read this for setting up a headless Raspberry Pi: https://www.raspberrypi.org/documentation/configuration/wireless/headless.md.

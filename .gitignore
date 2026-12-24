@@ -1,2 +1,8 @@
+# Third-party / upstream code. Kept locally for reference only, never committed.
+vendor/
 
+# Editor / OS / Python noise
 .vscode/settings.json
+.DS_Store
+__pycache__/
+*.pyc
