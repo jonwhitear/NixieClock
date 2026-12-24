@@ -6,27 +6,30 @@ from datasheets or standard application circuits are marked *(verify)* until che
 
 All through-hole. Tubes on top; everything else on the bottom (LEDs excepted).
 
-## 1. Power input
+## 1. Power input (single 5 V supply)
 
 ```
-12 V DC jack -> PTC fuse (2 A) -> series Schottky (reverse-polarity) -> +12V rail
-                                    TVS across the rail (P6KE15A class, DO-15), 470 uF / 25 V bulk capacitor
+5 V DC jack -> PTC fuse (3 A hold) -> +5V rail
+                                       TVS across the rail (P6KE6.8A class, unidirectional, DO-15)
+                                       1000 uF / 10 V bulk capacitor
 ```
-- Series Schottky (1N5822 / SB560 class) drops about 0.5 V at 1 A (about 0.5 W): simple and through-hole.
-  An alternative is a P-MOSFET, which is more efficient but needs more parts.
-- Check the HV module's minimum input voltage against 12 V minus the diode drop.
+- No series diode: at 5 V, a Schottky's 0.4-0.5 V drop at 2-3 A would starve the Pi. A reverse-connected supply makes the
+  TVS conduct as a forward diode and trips the PTC. This protects the board but may stress the supply briefly; mark the
+  polarity clearly on the silkscreen.
+- Check the TVS standoff voltage against the supply: a 6.8 V TVS (about 5.8 V standoff) leaves headroom for a 5.1-5.25 V
+  supply *(verify the exact part)*.
+- A PTC adds some resistance (about 0.1 Ω class at 3 A *(verify)*), so use a 5.1 V supply and keep the input path short and wide.
 
-## 2. 5 V rail (Pi + K155ID1 + LEDs)
+## 2. 5 V rail (Pi + K155ID1 + LEDs + HV module)
 
-LM2596T-5.0 (TO-220-5, fixed 5 V, 3 A) with the datasheet's typical application: ~680 uF input capacitor, ~33 uH
-inductor rated >= 3 A, 3 A Schottky catch diode (1N5824 class), ~220 uF output capacitor *(verify all against the datasheet)*.
-Budget about 1.6 A worst case (Pi Zero 2 W up to ~1.2 A, LEDs ~0.4 A, ICs ~0.07 A), so there is a wide margin.
-5 V feeds header pins 2 and 4 (Pi power), the LED anodes and the three K155ID1 chips (100 nF decoupling each).
-The Pi's micro-USB power must stay unplugged; this is silkscreened next to the header.
+The supply feeds the rail directly (no regulator). Budget about 2.2 A worst case: Pi Zero 2 W up to ~1.2 A, LEDs ~0.4 A,
+ICs ~0.07 A, HV module ~0.5 A *(estimates)*. 5 V feeds header pins 2 and 4 (Pi power), the LED anodes, the three K155ID1
+chips (100 nF decoupling each) and the HV module. The Pi's micro-USB power must stay unplugged; this is silkscreened next to
+the header.
 
 ## 3. High voltage
 
-HV module (12 V in, ~180 V out, Q5) -> series fuse/resistor -> HV rail -> test point.
+HV module (5 V in, ~180 V out, Q5) -> series fuse/resistor -> HV rail -> test point.
 Output voltage must be adjustable or set to roughly 180-185 V: strike voltage is about 170 V and burning about
 143 V *(secondary sources; verify with the IN-12 datasheet)*.
 

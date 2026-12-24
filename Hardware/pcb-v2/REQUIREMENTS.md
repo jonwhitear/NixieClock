@@ -15,7 +15,7 @@ Raspberry Pi that runs `clock_queue.py`.
 |---|----------|---|
 | 1 | Single board: tubes + anode/cathode drive + LED driver + HV supply | owner |
 | 2 | Tubes on one side (top); everything else on the other (bottom). Exception: the LEDs (decision 11) | owner |
-| 3 | One external **12 V** supply powers everything, including the Pi and the high voltage | owner |
+| 3 | **Revised:** one external **5 V** supply (about 3 A; 5.1 V preferred) powers everything, including the Pi and the high voltage. No 12 V rail and no buck converter | owner |
 | 4 | Six IN-12 tubes, each with its own RGB LED below the base (common anode) | owner |
 | 5 | Design in KiCad (9.0.7 is installed; the old KiCad files are v5 and only partial) | owner |
 | 6 | Fabricate with PCBWay's prototype service; multilayer is available | owner |
@@ -24,7 +24,7 @@ Raspberry Pi that runs `clock_queue.py`.
 | 9 | Board sits on the Pi (stacked header), provided the above holds | owner |
 | 10 | Keep the K155ID1 (existing stock) | owner |
 | 11 | LEDs sit in bezels on the **tube side** | owner |
-| 12 | **Revised:** rev 1 uses a **plug-in HV module** (12 V in, ~180 V out) on a through-hole footprint, not a discrete boost on the board. No verifiable through-hole reference design was found, and a failed HV section would waste the board. A discrete boost can be a later revision | owner |
+| 12 | **Revised:** rev 1 uses a **plug-in HV module** (5 V in, ~180 V out) on a through-hole footprint, not a discrete boost on the board. No verifiable through-hole reference design was found, and a failed HV section would waste the board. A discrete boost can be a later revision | owner |
 | 13 | Pi model: **Raspberry Pi Zero 2 WH** (has Wi-Fi and a pre-soldered header) | owner |
 | 14 | The board is mounted **vertically**, tubes facing the case front, with plenty of depth behind. Only the board's length and width are constrained (150 x 65 mm) | owner |
 | 15 | KiCad **10.0.9** (being installed). Files are first written and checked with 9.0.7 and re-checked once 10 is installed | owner |
@@ -32,9 +32,9 @@ Raspberry Pi that runs `clock_queue.py`.
 ## Block diagram
 
 ```
-12 V in --+--> protection --> 5 V buck --> Pi (via 40-pin header) + LED anodes + K155ID1 x3
-          |
-          +--> HV module (~180 V) --> 2 anode switches (HV PNP, level-shifted by HV NPN)
+5 V in --> PTC + TVS --> +5V rail --+--> Pi (via 40-pin header) + LED anodes + K155ID1 x3
+                                    |
+                                    +--> HV module (~180 V) --> 2 anode switches (HV PNP, level-shifted by HV NPN)
                                                     --> 6 anode resistors --> 6 tubes (anodes)
 
 Pi GPIO --> 3 x K155ID1 (BCD)  --> cathodes (each driver feeds the 2 tubes of its pair, in parallel)
@@ -44,20 +44,26 @@ Pi GPIO --> 3 PWM lines --> 3 NPN transistors --> RGB LED cathodes (6 LEDs, one 
 
 ## Requirements by block
 
-**Power input.** 12 V DC (barrel jack and/or screw terminal), reverse-polarity protection, fuse or PTC, TVS.
+**Power input.** One 5 V DC supply into a barrel jack (or screw terminal), then a PTC fuse and a unidirectional TVS
+across the rail. There is deliberately **no series reverse-polarity diode**: at 5 V the drop (about 0.4-0.5 V at
+2-3 A) would push the Pi below its minimum supply voltage. Instead the TVS conducts if the polarity is reversed and
+trips the PTC. Budget the drop of the PTC and connector too (about 0.1-0.3 V at 3 A), so use a **5.1 V supply** (as
+Pi supplies are) and mark the polarity on the silkscreen. The Pi's under-voltage threshold is about 4.63 V *(verify)*.
 
 **Through-hole parts.** Everything is through-hole, so candidates must come in that form (to be confirmed per part,
-checking ratings and stock): HV transistors in TO-92; a TO-220 buck regulator (LM2596-class) with a
-through-hole inductor and Schottky diode (or a through-hole drop-in buck module footprint); small TO-92 NPN
+checking ratings and stock): HV transistors in TO-92; small TO-92 NPN
 transistors (BC337 class) for the LED lines, which work directly from 3.3 V GPIO. Resistors
 axial or radial, 0.25 W or larger as required.
 
-**5 V rail.** Buck from 12 V. Size for the Pi (budget 3 A for a Pi 4; confirm which Pi) plus about 0.4 A for LEDs and
-the logic ICs. The Pi is powered through the header's 5 V pins, which bypasses the Pi's own input protection, so the
-Pi's USB power must never be connected at the same time. Mark this on the silkscreen.
+**5 V rail and power budget.** The supply feeds the rail directly. Estimated worst case at 5 V: Pi Zero 2 W up to ~1.2 A,
+LEDs ~0.4 A, K155ID1 chips ~0.07 A, and the HV module ~0.5 A (the public reference converter below drew about 0.55 A
+from 5 V for 9.5 mA at 180 V). That is roughly 2.2 A, so a **5 V 3 A supply** is the target (estimate; confirm once the design
+is final). The 5 V rail also carries the HV module's switching current, so keep that loop short and put the bulk
+capacitor next to the module. The Pi is powered through the header's 5 V pins, so its micro-USB power input must stay
+unplugged.
 
-**High voltage (about 180 V).** A plug-in 12 V -> ~180 V module (decision 12) on a through-hole footprint, fed from
-the protected 12 V rail, with its output going through a fuse or series resistor to a test point and the anode
+**High voltage (about 180 V).** A plug-in 5 V -> ~180 V module (decision 12) on a through-hole footprint, fed from
+the protected 5 V rail (the module **must accept a 5 V input**), with its output going through a fuse or series resistor to a test point and the anode
 switches. The module must be **adjustable or accurately set** (the supply has to stay a margin above the tube strike voltage).
 Module choice, pinout and size: open (Q5). Candidates are common nixie HV modules; confirm before the footprint is drawn. Anode current is multiplexed (3 tubes lit at once), so the supply needs
 only about 8 mA (3 tubes x 2.5 mA) plus margin.
@@ -69,8 +75,8 @@ the 15 k used in v1 (before the PNP's saturation drop, which lowers it slightly)
 the 170 V strike voltage, so adjust it; do not rely on the nominal 180 V.
 
 *Reference point:* a public 12 V to 180 V flyback design (esynr3z/nixie-ps, no license so it can't be copied) measured
-about 177 V out at 12 V in, 9-19 mA load, 53-84 % efficiency. For our ~8 mA load, expect roughly 0.25 A from the 12 V
-supply. It is a transformer-based, SMD design, so it is a benchmark only, not a through-hole starting point. Include a bleeder resistor so the output capacitor discharges when power is removed. A discrete on-board boost is deferred to a later revision.
+about 177 V out at 12 V in, 9-19 mA load, 53-84 % efficiency; at 5 V in it measured 180 V at 9.5 mA for about 0.55 A in
+(61 % efficiency). For our ~8 mA load, expect roughly 0.5 A from a 5 V supply. It is a transformer-based, SMD design, so it is a benchmark only, not a through-hole starting point. Include a bleeder resistor so the output capacitor discharges when power is removed. A discrete on-board boost is deferred to a later revision.
 
 **Anode switching (2 groups: units tubes, tens tubes).** Keep the v1 topology: GPIO -> resistor -> NPN -> resistor ->
 HV PNP high-side switch. Changes from v1:
@@ -138,10 +144,9 @@ table, unlike v1 where the pinout was never recorded.
 Resolved (see Decisions): HV supply on board, keep K155ID1, LEDs on the tube side, keep the 150 x 65 mm outline, Pi model
 (Zero 2 WH), case depth (not a constraint), KiCad schematic generated by script and layout done together in the GUI.
 
-1. **HV module (Q5):** which module? Need its pinout, size, input voltage range and whether the output is adjustable. *(owner, later)*
+1. **HV module (Q5):** which module? It must accept **5 V input**. Need its pinout, size and current draw at 5 V, and whether the output is adjustable. *(owner, later)*
 2. **LED (Q3):** type and size (3 mm or 5 mm), bezel part, and the space under each tube base. *(owner, later: not at home)*
-3. **12 V supply:** estimated worst case roughly 1 A (Pi Zero 2 W up to ~1.2 A at 5 V, LEDs ~0.4 A, HV about 2-3 W), so a 12 V 2 A supply is a comfortable
-   choice. Estimate only; confirm once the design is final.
+3. **5 V supply:** about 3 A, 5.1 V preferred (see the power budget). The owner is choosing one; the exact product has not been confirmed (its web page could not be read).
 
 ## Plan
 
