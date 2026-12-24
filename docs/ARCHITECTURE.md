@@ -34,8 +34,8 @@ It is called in a tight loop, so brightness is set by the duty of `on_delay` vs 
 
 | Thread | Job |
 |--------|-----|
-| main | startup digit sweep 0-9, starts the threads below, then runs the Flask API (blocking) |
-| `varThread` | every 0.1 s: reads the clock into the global digit variables, and **drains `CommandQueue`** (the only place state is changed by API commands) |
+| main | startup digit sweep 0-9, starts the threads below, then runs the Flask API (blocking, built by `create_app()`) |
+| `varThread` | every 0.1 s: reads the clock into the global digit variables, and **drains `CommandQueue`** via `applyCommand()` (the only place state is changed by API commands) |
 | `displayThread` | loops forever on `displayDigits`; during `second == 30` runs a 1 s random-digit "anti-poisoning" effect |
 | `backlightThread` | once a second applies the global duty cycles to the three PWM channels |
 
@@ -45,26 +45,32 @@ puts a `(type, key, value)` tuple on `CommandQueue` (max 10 items); `varThread` 
 Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('dutycycle', colour, 0-100)`, `('delay', 'on'|'off', float)`.
 
 Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight forced to 0, duty-cycle
-commands ignored until back in `normal`). Switching back to `normal` does **not** restore the previous
-backlight colour.
+commands ignored until back in `normal`). Switching back to `normal` restores the previous backlight colour.
 
 ## Time
 
 `datetime.datetime.now()` is local system time; set the Pi's timezone with `raspi-config`.
 
-## Known issues (found while documenting; not fixed)
+## Known issues
 
-1. `exitflag` is assigned in `main()` without `global`, so Ctrl-C never actually stops the threads
-   (`join()` hangs or the threads keep running).
-2. `/mode` and `/delay`: on error paths `abort()` is raised **while holding `lock`** (and in `putmode` the
-   release comes after the `abort`), so a full queue leaves the lock held forever and wedges `varThread`.
-   Same for `putdutycycle` with a full queue.
-3. `/delay/<type>/<float:delay>` only matches values containing a decimal point (`0.01`, not `1`), and has
-   no range check, so a large `off_delay` can freeze the display.
-4. Full-queue and bad-input errors return 404 (queue full should be 503/429; bad type is 400/404).
-5. `varThread` holds `lock` for the whole loop body including `print`s; the lock is also used by Flask threads.
-6. `randomiser()` re-triggers for every frame while `second == 30` (harmless, it just repeats).
-7. `tenshours` etc. are floats (`/` division); works because BCD compares `1.0 == 1`, but use `//`.
-8. State is lost on restart (no persisted colour/brightness); startup does a 5 s digit sweep.
-9. The API is unauthenticated and bound to `0.0.0.0`.
-10. `rotary_led.py` drives GPIO 19, which is also hour-driver pin A, so don't run it on a built clock.
+Fixed (see git history; covered by `tests/test_clock_queue.py` where it can be tested off the Pi):
+
+1. Ctrl-C did not stop the threads (`exitflag` was a local in `main()`). Now a `threading.Event`
+   (`exit_event`); `main()` always sets it, joins the threads and cleans up GPIO.
+2. A full command queue left `lock` held forever and wedged `varThread`. The lock is gone: `queue.Queue` is
+   already thread safe and the API uses `put_nowait`.
+3. `/delay` only matched values with a decimal point and had no range check. It now accepts `0` or `0.002`
+   and rejects out-of-range or non-numeric values with 400 (on: 0.001-0.05 s, off: 0-0.1 s).
+4. Error codes: bad input is 400 (including an invalid mode, which used to return a 500); a full queue is 503.
+5. `varThread` held a lock (and printed) for its whole loop body; no lock now.
+6. The random-digit effect now runs once per minute at :30 instead of re-triggering on stale time.
+7. Digits are ints (`//`) rather than floats.
+11. Leaving `lowpower` now restores the previous backlight colour instead of leaving it off.
+12. The API host/port can be set with `NIXIE_HOST` / `NIXIE_PORT` (defaults `0.0.0.0` / `5000`).
+
+Still open:
+
+8. State is lost on restart (no persisted colour/brightness), and startup does a 5 s digit sweep.
+9. The API is unauthenticated. Mitigation only: bind to localhost or put it behind a firewall/reverse proxy.
+   It also uses Flask's development server.
+10. `tools/rotary_led.py` drives GPIO 19, which is also hour-driver pin A, so don't run it on a built clock.

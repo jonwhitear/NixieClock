@@ -7,6 +7,8 @@ A clock using "nixie" numerical indicator tubes with LED backlights. Written in 
 - [HTTP API](docs/API.md)
 - [Repository layout](docs/REPO_LAYOUT.md)
 
+Tests (no Pi needed, requires `pip install flask`): `python3 -m unittest discover -s tests -v`
+
 Third-party code in `vendor/` is local reference only and is git-ignored.
 
 ## Install
