@@ -59,8 +59,17 @@ Pi's USB power must never be connected at the same time. Mark this on the silksc
 
 **High voltage (about 180 V).** Boost converter from 12 V with an adjustable output (feedback divider with a trimmer
 or selectable resistors) and a test point. Anode current is multiplexed (3 tubes lit at once), so the supply needs
-only a few tens of mA; the IN-12 anode current is **not verified, get it from the datasheet** (searches suggest roughly
-2-4 mA per tube). Include a bleeder resistor so the output capacitor discharges when power is removed. Candidate
+only about 8 mA (3 tubes x 2.5 mA) plus margin.
+
+*IN-12 figures (secondary sources, not the datasheet; verify against the IN-12 datasheet before ordering):* nominal
+anode current about 2.5 mA, striking voltage about 170 V, burning voltage about 143 V (one hobbyist measurement). With a
+180 V supply and 143 V burning, a per-tube anode resistor of about 15 k gives (180-143)/15 k = 2.5 mA, which matches
+the 15 k used in v1 (before the PNP's saturation drop, which lowers it slightly). The supply must stay a safe margin above
+the 170 V strike voltage, so adjust it; do not rely on the nominal 180 V.
+
+*Reference point:* a public 12 V to 180 V flyback design (esynr3z/nixie-ps, no license so it can't be copied) measured
+about 177 V out at 12 V in, 9-19 mA load, 53-84 % efficiency. For our ~8 mA load, expect roughly 0.25 A from the 12 V
+supply. It is a transformer-based, SMD design, so it is a benchmark only, not a through-hole starting point. Include a bleeder resistor so the output capacitor discharges when power is removed. Candidate
 topologies to evaluate: a discrete boost around a controller IC, or a footprint for a ready-made HV module. Decision
 needed (Q1).
 
