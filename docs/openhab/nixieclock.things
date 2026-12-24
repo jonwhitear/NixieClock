@@ -1,0 +1,20 @@
+// Nixie Clock over MQTT. See docs/MQTT.md.
+// Assumes you already have a broker bridge, e.g.:
+//   Bridge mqtt:broker:mosquitto [ host="mosquitto.local", secure=false, username="openhab", password="..." ]
+// Change "mqtt:broker:mosquitto" below to your bridge's UID, and "nixieclock" if you set NIXIE_MQTT_BASE.
+
+Thing mqtt:topic:nixieclock "Nixie Clock" (mqtt:broker:mosquitto) [
+    availabilityTopic="nixieclock/status",
+    payloadAvailable="online",
+    payloadNotAvailable="offline"
+] {
+    Channels:
+        Type dimmer : red      "Backlight red"   [ stateTopic="nixieclock/dutycycle/red",   commandTopic="nixieclock/dutycycle/red/set",   min=0, max=100, step=1 ]
+        Type dimmer : green    "Backlight green" [ stateTopic="nixieclock/dutycycle/green", commandTopic="nixieclock/dutycycle/green/set", min=0, max=100, step=1 ]
+        Type dimmer : blue     "Backlight blue"  [ stateTopic="nixieclock/dutycycle/blue",  commandTopic="nixieclock/dutycycle/blue/set",  min=0, max=100, step=1 ]
+        // Command-only: sets all three colours at once (the clock reports each colour separately).
+        Type dimmer : backlight "Backlight (all)" [ commandTopic="nixieclock/dutycycle/all/set", min=0, max=100, step=1 ]
+        Type switch : lowpower "Low power mode"  [ stateTopic="nixieclock/mode", commandTopic="nixieclock/mode/set", on="lowpower", off="normal" ]
+        Type number : onDelay  "Tube on time (s)"  [ stateTopic="nixieclock/delay/on",  commandTopic="nixieclock/delay/on/set" ]
+        Type number : offDelay "Tube off time (s)" [ stateTopic="nixieclock/delay/off", commandTopic="nixieclock/delay/off/set" ]
+}

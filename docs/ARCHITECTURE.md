@@ -47,6 +47,12 @@ Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('dutycycle', colour, 0-100
 Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight forced to 0, duty-cycle
 commands ignored until back in `normal`). Switching back to `normal` restores the previous backlight colour.
 
+## MQTT
+
+Optional, enabled by `NIXIE_MQTT_HOST`. `nixie_mqtt.MqttBridge` runs paho's own network thread: it turns incoming
+`.../set` messages into `submitCommand()` calls (same validation and the same `CommandQueue` as the HTTP API)
+and `varThread` calls `publishState()` after each applied command. See [MQTT.md](MQTT.md).
+
 ## Persisted state
 
 After every command `varThread` applies, the settings are written to a JSON file, and `loadState()` reads it
