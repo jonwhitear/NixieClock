@@ -17,3 +17,6 @@ curl -X PUT http://nixieclock.local:5000/mode/lowpower
 ```
 
 Errors: `400` invalid colour, type, mode, duty cycle or delay; `503` command queue full (it holds 10 commands, so retry shortly).
+
+Settings changed through the API are saved to `nixieclock_state.json` and restored on restart (see
+[ARCHITECTURE.md](ARCHITECTURE.md#persisted-state)).
