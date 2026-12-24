@@ -65,10 +65,10 @@ significant, so the net names on the schematic follow the code: `S_MSB..S_LSB`.
 | Minutes | M units, M tens | GPIO 20, 12, 16, 21 |
 | Hours | H units, H tens | GPIO 19, 6, 13, 26 |
 
-Anode select: units group and tens group, **GPIO to be moved off 2 and 3** (they have fixed pull-ups to 3.3 V; the
-new pins are chosen from 9-27, which default low *(verify)*). Proposed: units GPIO 5? no, 5 defaults high; choose
-**GPIO 9 (units) and 10 (tens)**, but that moves them onto the SPI0 pins; or 23 and 24 are in use: final pick at
-schematic time, then change the two constants in `clock_queue.py`.
+Anode select (units group, tens group): **proposed GPIO 23 (units) and GPIO 18 (tens)**, replacing 2 and 3. GPIO 2/3 have
+fixed pull-ups to 3.3 V, so they would switch the HV on at boot. GPIO 9-27 are expected to default low at reset
+*(BCM283x documentation; verify)*, and 23 and 18 are free: they avoid the I2C/SPI/UART pins and the pins already used above.
+The code change is the two anode-pin constants in `clock_queue.py` (`MyAnodePin`), made when the board is final.
 
 ## 6. LED backlight
 
@@ -87,6 +87,6 @@ sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds 
 ## 8. Open items before the schematic
 
 - HV module choice, footprint and pinout (Q5); LED part and resistor values (Q3).
-- Final anode-select GPIOs (section 5).
+- Confirm the anode-select GPIOs (section 5) and the default-low behaviour at reset.
 - KiCad 10 installed; then re-validate the generated files with it.
 - IN-12 datasheet confirmation of the current/voltage figures.
