@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Tidy a routed board (run with KiCad's Python): widen sub-0.2 mm track stubs, shrink and thin the silkscreen
+text, hide values, and refill the GND zones with solid pad connections.   finish.py board.kicad_pcb"""
+import sys
+
+import pcbnew
+
+mm = pcbnew.FromMM
+b = pcbnew.LoadBoard(sys.argv[1])
+n = 0
+for t in b.GetTracks():
+    if t.GetClass() == 'PCB_TRACK' and t.GetWidth() < mm(0.2):
+        t.SetWidth(mm(0.2))
+        n += 1
+for fp in b.GetFootprints():
+    r, v = fp.Reference(), fp.Value()
+    r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
+    r.SetTextThickness(mm(0.15))
+    v.SetVisible(False)
+for z in b.Zones():
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+b.Save(sys.argv[1])
+print('widened', n, 'tracks')
