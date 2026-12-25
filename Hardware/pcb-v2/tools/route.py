@@ -21,6 +21,18 @@ FREEROUTING = os.environ.get('FREEROUTING', '')
 mm = pcbnew.FromMM
 
 
+def inset_boundary(t, um):
+    """Shrink the (axis-aligned, rectangular) routing boundary of a DSN by `um` micrometres on every side."""
+    import re
+    m = re.search(r'\(boundary\s*\(path pcb 0\s+([^)]*)\)', t)
+    nums = [float(v) for v in m.group(1).split()]
+    xs, ys = nums[0::2], nums[1::2]
+    x0, x1, y0, y1 = min(xs) + um, max(xs) - um, min(ys) + um, max(ys) - um
+    pts = [(x0, y1), (x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    new = '(boundary\n      (path pcb 0  ' + '  '.join('%d %d' % p for p in pts) + ')'
+    return t[:m.start()] + new + t[m.end():]
+
+
 def route(path, passes=40):
     if not (FREEROUTING and os.path.exists(FREEROUTING)):
         raise SystemExit('set FREEROUTING to the freerouting-cli binary')
@@ -32,6 +44,7 @@ def route(path, passes=40):
     # KiCad writes `(resolution um 10)`; Freerouting 2.6 overflows an array on a board this size with it
     # (NegativeArraySizeException in DrillPageArray), so coarsen to 1 um units.
     t = open(dsn).read().replace('(resolution um 10)', '(resolution um 1)')
+    t = inset_boundary(t, 500)       # keep copper 0.5 mm away from the board edge (rule: 0.3 mm)
     open(dsn, 'w').write(t)
     print('DSN exported:', dsn)
     r = subprocess.run([FREEROUTING, '-de', dsn, '-do', ses, '-mp', str(passes)], capture_output=True, text=True,

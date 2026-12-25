@@ -90,6 +90,7 @@ R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'          # 
 R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P2.54mm_Vertical'      # 0.5 W, standing up
 C_FP = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
 TO92 = 'Package_TO_SOT_THT:TO-92_Inline'
+TO92W = 'Package_TO_SOT_THT:TO-92_Inline_Wide'      # HV transistors: 2.54 mm pin pitch so the 170 V pins can keep their clearance
 
 RAILS = ('+5V', 'GND')
 STUB = 2.54
@@ -270,14 +271,14 @@ def anode_switch(i, name, sel, ax, ay):
     xj = P('RG' + n, '2')[0] + 5.08
     qx = xj + 10.16
     add('RP' + n, 'Device', 'R', '47k', R_FP, {'1': 'QNB_' + name, '2': 'GND'}, xj, ay + 3.81)
-    add('QN' + n, 'Transistor_BJT', 'MPSA42', 'MPSA42', TO92,
+    add('QN' + n, 'Transistor_BJT', 'MPSA42', 'MPSA42', TO92W,
         {'B': 'QNB_' + name, 'E': 'GND', 'C': 'QNC_' + name}, qx, ay, 'High-voltage NPN level shifter (300 V)')
     yrc = ay - 17.78
     cx = qx + 16.51
     add('RC' + n, 'Device', 'R', '470k', R_FP, {'1': 'QNC_' + name, '2': 'QPB_' + name}, cx, yrc, rot=90)
     x2 = P('RC' + n, '2')[0]
     px = x2 + 5.08
-    add('QP' + n, 'Transistor_BJT', 'MPSA92', 'MPSA92', TO92,
+    add('QP' + n, 'Transistor_BJT', 'MPSA92', 'MPSA92', TO92W,
         {'B': 'QPB_' + name, 'E': 'HV', 'C': 'ANBUS_' + name}, px, ay, 'High-voltage PNP high-side anode switch (300 V)', mirror=True)
     add('RE' + n, 'Device', 'R', '100k', R_FP, {'1': 'QPB_' + name, '2': 'HV'}, x2 - 7.62, ay - 3.81, rot=180, tside='left')
     add('RD' + n, 'Device', 'R', '1M 0.5W (pull-down)', R_HV_FP, {'1': 'ANBUS_' + name, '2': 'GND'},

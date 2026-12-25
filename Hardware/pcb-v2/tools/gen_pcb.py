@@ -50,6 +50,9 @@ PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; th
 PI_KEEPOUT = (33.0, 33.0, 99.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
 HV_MODULE_SIZE = (20.0, 10.0)            # placeholder for the plug-in HV module: 2 cm x 1 cm (only size known)
+# the anode-switch circuit is packed as one compact block, before everything else, around this point
+CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2']
+CLUSTER_CENTRE = (78.0, 49.0)
 HV_CENTRE = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
 TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'JP1', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
 RAILS = {'+5V', 'GND', 'HV', 'HVIN'}
@@ -280,14 +283,25 @@ def build(out_path):
         cand = [(target(r), r) for r in remaining]
         talls = [c for c in cand if c[1] in TALL]
         with_t = [c for c in cand if c[0]]
-        pool = talls if talls else (with_t if with_t else cand)
+        clus = [c for c in cand if c[1] in CLUSTER]
+        if talls:
+            pool = talls
+        elif clus:
+            pool = clus                       # place the whole anode-switch block first, together
+        else:
+            pool = with_t if with_t else cand
         # biggest first among those that have a placed neighbour
         def area(r):
             b = bbox_mm(fps[r])
             return (b[2] - b[0]) * (b[3] - b[1])
-        t, ref = max(pool, key=lambda c: area(c[1]))
+        if pool is clus:
+            t, ref = min(clus, key=lambda c: CLUSTER.index(c[1]))   # in list order: transistors first, then their resistors
+        else:
+            t, ref = max(pool, key=lambda c: area(c[1]))
         if ref == 'J2':
             t = ((placed['HVMOD'][0] + placed['HVMOD'][2]) / 2.0, (placed['HVMOD'][1] + placed['HVMOD'][3]) / 2.0)
+        elif ref in CLUSTER and (t is None or ref == 'QN1'):
+            t = CLUSTER_CENTRE
         elif t is None:
             t = (BOARD_W / 2.0, BOARD_H / 2.0)
         best = None
@@ -347,7 +361,7 @@ def write_project_rules(pro_path):
     classes = [cls('Default'),
                cls('HV', clearance=0.9, track_width=0.4),
                cls('Cathode', clearance=0.6, track_width=0.25),
-               cls('Power', clearance=0.2, track_width=1.0, via_diameter=1.0, via_drill=0.5)]
+               cls('Power', clearance=0.2, track_width=0.6, via_diameter=0.9, via_drill=0.45)]
     patterns = [('HV', 'HV'), ('HV', '/ANBUS_*'), ('HV', '/ANODE_NX*'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
                 ('Cathode', '/KS*'), ('Cathode', '/KM*'), ('Cathode', '/KH*'),
                 ('Power', '+5V'), ('Power', 'GND'), ('Power', 'VIN_RAW')]
