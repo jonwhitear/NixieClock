@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Build the Nixie Clock v2 PCB (placement only) from the schematic netlist.
+
+Run with KiCad's own Python (it provides the `pcbnew` module):
+
+    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 gen_pcb.py [out.kicad_pcb]
+
+What it does
+  * exports the netlist from ../kicad/NixieClock.kicad_sch with kicad-cli (single source of truth),
+  * creates a 150 x 65 mm two-layer board with the four mounting holes of the v1 board,
+  * puts the six tubes, their LEDs and the mounting holes on the FRONT; everything else goes on the BACK,
+  * places the fixed parts (tubes at the v1 spacing, driver sockets, Pi socket) and packs the rest next to the
+    parts they connect to,
+  * assigns every pad its net, writes the net classes (HV clearance etc.) into the .kicad_pro.
+Routing is a separate step (route.py): this file only decides where parts go.
+
+All numbers that come from the owner's v1 board or are guesses are in the CONFIG block below.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pcbnew          # noqa: E402  (KiCad's python)
+import sexpr           # noqa: E402
+
+KICAD_CLI = os.environ.get('KICAD_CLI', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli')
+FP_DIR = os.environ.get('KICAD_FOOTPRINT_DIR', '/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints')
+NIXIE_MOD = os.environ.get('NIXIE_MOD', os.path.expanduser(
+    '~/Documents/Development/Eagle-and-KiCAD-Nixie-Libs/nixies-us.mod'))
+KICAD_DIR = os.path.join(HERE, '..', 'kicad')
+SCH = os.path.join(KICAD_DIR, 'NixieClock.kicad_sch')
+
+# ----------------------------------------------------------------------------- CONFIG
+BOARD_W, BOARD_H = 150.0, 65.0           # fixed by the case
+ORIGIN = (40.0, 40.0)                    # where the board's top-left corner sits on the KiCad page
+# Tube centres (mm from the board's top-left), measured from the v1 Fritzing file: pairs 22.9 mm apart, 27.9 mm between pairs.
+TUBE_Y = 27.4
+TUBE_X = {6: 12.13, 5: 34.96, 4: 62.80, 3: 85.79, 2: 113.69, 1: 136.52}      # NX6 (hours tens) ... NX1 (seconds units)
+# Mounting holes (v1 board, M3 clearance 3.2 mm).
+HOLES = [(2.73, 2.80), (146.0, 2.90), (146.0, 61.10), (2.73, 61.10)]
+LED_DY = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
+EDGE_MARGIN = 1.2
+GAP = 0.9                                # minimum gap between packed parts (bounding boxes)
+PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; the Pi Zero hangs behind the board
+PI_KEEPOUT = (33.0, 33.0, 99.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
+DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
+HV_MODULE_SIZE = (36.0, 18.0)            # placeholder for the plug-in HV module (real size TBD)
+HV_CENTRE = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
+TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'JP1', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
+RAILS = {'+5V', 'GND', 'HV', 'HVIN'}
+
+mm = pcbnew.FromMM
+
+
+def V(x, y):
+    return pcbnew.VECTOR2I(mm(ORIGIN[0] + x), mm(ORIGIN[1] + y))
+
+
+def tomm(v):
+    return pcbnew.ToMM(v)
+
+
+# ----------------------------------------------------------------------------- netlist
+
+def load_netlist():
+    out = os.path.join(tempfile.mkdtemp(), 'nl.net')
+    subprocess.run([KICAD_CLI, 'sch', 'export', 'netlist', '--format', 'kicadsexpr', '-o', out, SCH], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    root = sexpr.parse(open(out).read())
+    comps = {}
+    for c in sexpr.find(sexpr.get(root, 'components'), 'comp'):
+        ref = str(sexpr.get(c, 'ref')[1])
+        if ref.startswith('#'):
+            continue
+        comps[ref] = dict(value=str(sexpr.get(c, 'value')[1]), fp=str(sexpr.get(c, 'footprint')[1]))
+    nets = {}
+    for n in sexpr.find(sexpr.get(root, 'nets'), 'net'):
+        name = str(sexpr.get(n, 'name')[1])
+        nodes = [(str(sexpr.get(x, 'ref')[1]), str(sexpr.get(x, 'pin')[1])) for x in sexpr.find(n, 'node')]
+        nodes = [x for x in nodes if not x[0].startswith('#')]
+        if nodes:
+            nets[name] = nodes
+    return comps, nets
+
+
+def load_footprint(lib_id):
+    lib, name = lib_id.split(':', 1)
+    path = NIXIE_MOD if lib == 'nixies-us' else os.path.join(FP_DIR, lib + '.pretty')
+    fp = pcbnew.FootprintLoad(path, name)
+    if fp is None:
+        raise SystemExit('footprint not found: %s' % lib_id)
+    fp.SetFPID(pcbnew.LIB_ID(lib, name))
+    return fp
+
+
+# ----------------------------------------------------------------------------- geometry helpers
+
+def bbox_mm(fp):
+    b = fp.GetBoundingBox(False)
+    return (tomm(b.GetLeft()) - ORIGIN[0], tomm(b.GetTop()) - ORIGIN[1],
+            tomm(b.GetRight()) - ORIGIN[0], tomm(b.GetBottom()) - ORIGIN[1])
+
+
+def place(fp, x, y, rot=0.0, back=False):
+    """Put the footprint's origin at (x, y) with the given rotation; flip it to the back if asked."""
+    if fp.GetLayer() == pcbnew.B_Cu:
+        fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+    fp.SetOrientationDegrees(0)
+    fp.SetPosition(V(x, y))
+    if back:
+        fp.Flip(V(x, y), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+    fp.SetOrientationDegrees(rot if not back else -rot)
+    fp.SetPosition(V(x, y))
+
+
+def overlaps(a, b, gap=0.0):
+    return not (a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1])
+
+
+# ----------------------------------------------------------------------------- the board
+
+def build(out_path):
+    comps, nets = load_netlist()
+    board = pcbnew.CreateEmptyBoard()
+    board.SetCopperLayerCount(2)
+
+    netinfo = {}
+    for name in nets:
+        ni = pcbnew.NETINFO_ITEM(board, name)
+        board.Add(ni)
+        netinfo[name] = ni
+    pinnet = {}
+    for name, nodes in nets.items():
+        for ref, pin in nodes:
+            pinnet[(ref, pin)] = name
+
+    fps = {}
+    for ref, c in sorted(comps.items()):
+        fp = load_footprint(c['fp'])
+        fp.SetReference(ref)
+        fp.SetValue(c['value'])
+        for pad in fp.Pads():
+            n = pinnet.get((ref, pad.GetNumber()))
+            if n:
+                pad.SetNet(netinfo[n])
+        board.Add(fp)
+        fps[ref] = fp
+
+    # ---- HV module placeholder: a pad-less footprint that only reserves (and draws) the module's area
+    hv = pcbnew.FOOTPRINT(board)
+    hv.SetReference('HVMOD')
+    hv.SetValue('HV module (TBD)')
+    w, h = HV_MODULE_SIZE
+    for (x1, y1, x2, y2) in [(-w / 2, -h / 2, w / 2, -h / 2), (w / 2, -h / 2, w / 2, h / 2),
+                             (w / 2, h / 2, -w / 2, h / 2), (-w / 2, h / 2, -w / 2, -h / 2)]:
+        sh = pcbnew.PCB_SHAPE(hv)
+        sh.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        sh.SetLayer(pcbnew.F_SilkS)
+        sh.SetStart(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        sh.SetEnd(pcbnew.VECTOR2I(mm(x2), mm(y2)))
+        sh.SetWidth(mm(0.2))
+        hv.Add(sh)
+    board.Add(hv)
+    fps['HVMOD'] = hv
+    comps['HVMOD'] = dict(value='HV module (TBD)', fp='')
+
+    # ---- outline
+    def line(x1, y1, x2, y2):
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetStart(V(x1, y1))
+        s.SetEnd(V(x2, y2))
+        s.SetWidth(mm(0.1))
+        board.Add(s)
+    for a, b in [((0, 0), (BOARD_W, 0)), ((BOARD_W, 0), (BOARD_W, BOARD_H)),
+                 ((BOARD_W, BOARD_H), (0, BOARD_H)), ((0, BOARD_H), (0, 0))]:
+        line(a[0], a[1], b[0], b[1])
+
+    placed = {}          # ref -> bbox (board mm), for packing
+    pads_front = []      # through-hole obstacles for BOTH sides: (x0, y0, x1, y1)
+
+    def fix(ref, x, y, rot=0, back=False):
+        fp = fps[ref]
+        place(fp, x, y, rot, back)
+        placed[ref] = bbox_mm(fp)
+        return fp
+
+    # ---- front side: tubes, LEDs, holes
+    for n, tx in TUBE_X.items():
+        fix('NX%d' % n, tx, TUBE_Y)
+        pads_front.append((tx - 10.5, TUBE_Y - 10.5, tx + 10.5, TUBE_Y + 10.5))
+        led = fps['LED%d' % n]
+        place(led, tx, TUBE_Y + LED_DY)                       # centre the row of four pads under the tube
+        pc = sum(tomm(p.GetX()) for p in led.Pads()) / 4.0 - ORIGIN[0]
+        place(led, tx + (tx - pc), TUBE_Y + LED_DY)
+        placed['LED%d' % n] = bbox_mm(led)
+        pads_front.append(placed['LED%d' % n])
+    for i, (hx, hy) in enumerate(HOLES):
+        fix('H%d' % (i + 1), hx, hy)
+        pads_front.append((hx - 3.6, hy - 3.6, hx + 3.6, hy + 3.6))
+
+    # ---- back side: fixed parts
+    fix('J3', PI_HEADER_CENTRE[0], PI_HEADER_CENTRE[1], rot=90, back=True)
+    for ref, a, b in [('U3', 5, 6), ('U2', 3, 4), ('U1', 1, 2)]:
+        fix(ref, (TUBE_X[a] + TUBE_X[b]) / 2.0, DRIVER_Y, rot=90, back=True)
+    # centre the sockets and the header on their targets using the real bounding boxes
+    for ref, cx, cy in [('J3', PI_HEADER_CENTRE[0], PI_HEADER_CENTRE[1])] + \
+            [(r, (TUBE_X[a] + TUBE_X[b]) / 2.0, DRIVER_Y) for r, a, b in [('U3', 5, 6), ('U2', 3, 4), ('U1', 1, 2)]]:
+        b = placed[ref]
+        fp = fps[ref]
+        dx, dy = cx - (b[0] + b[2]) / 2.0, cy - (b[1] + b[3]) / 2.0
+        fp.SetPosition(pcbnew.VECTOR2I(fp.GetPosition().x + mm(dx), fp.GetPosition().y + mm(dy)))
+        placed[ref] = bbox_mm(fp)
+
+    # HV module placeholder: fixed; it floats on its header, so it only keeps TALL parts away
+    place(fps['HVMOD'], HV_CENTRE[0], HV_CENTRE[1], 0, back=True)
+    placed['HVMOD'] = bbox_mm(fps['HVMOD'])
+    tall_zones = [PI_KEEPOUT, placed['HVMOD']]
+    obstacles = list(pads_front) + [placed[r] for r in placed if r.startswith(('J3', 'U'))]
+
+    # ---- pack the rest
+    remaining = [r for r in comps if r not in placed and r != 'HVMOD']
+    nets_of = {}
+    for name, nodes in nets.items():
+        if name in RAILS or len(nodes) > 4:        # buses would pull every part toward the middle
+            continue
+        for ref, _ in nodes:
+            nets_of.setdefault(ref, []).append(name)
+
+    def pad_pos(ref, pin_name):
+        for p in fps[ref].Pads():
+            if p.GetNumber() == pin_name:
+                return tomm(p.GetX()) - ORIGIN[0], tomm(p.GetY()) - ORIGIN[1]
+        return None
+
+    def target(ref):
+        pts = []
+        for nname in nets_of.get(ref, []):
+            for r2, pin in nets[nname]:
+                if r2 != ref and r2 in placed:
+                    q = pad_pos(r2, pin)
+                    if q:
+                        pts.append(q)
+        if not pts:
+            return None
+        return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+
+    def rect_ok(r, ref):
+        if r[0] < EDGE_MARGIN or r[1] < EDGE_MARGIN or r[2] > BOARD_W - EDGE_MARGIN or r[3] > BOARD_H - EDGE_MARGIN:
+            return False
+        if ref in TALL and any(overlaps(r, z) for z in tall_zones):
+            return False
+        return not any(overlaps(r, o, GAP) for o in obstacles)
+
+    if os.environ.get('PCB_DEBUG'):
+        for o in obstacles:
+            print('OBST', [round(v, 1) for v in o])
+        print('TALL', tall_zones)
+    unplaced = []
+    rounds = 0
+    while remaining and rounds < 200:
+        rounds += 1
+        cand = [(target(r), r) for r in remaining]
+        talls = [c for c in cand if c[1] in TALL]
+        with_t = [c for c in cand if c[0]]
+        pool = talls if talls else (with_t if with_t else cand)
+        # biggest first among those that have a placed neighbour
+        def area(r):
+            b = bbox_mm(fps[r])
+            return (b[2] - b[0]) * (b[3] - b[1])
+        t, ref = max(pool, key=lambda c: area(c[1]))
+        if ref == 'J2':
+            t = ((placed['HVMOD'][0] + placed['HVMOD'][2]) / 2.0, (placed['HVMOD'][1] + placed['HVMOD'][3]) / 2.0)
+        elif t is None:
+            t = (BOARD_W / 2.0, BOARD_H / 2.0)
+        best = None
+        for rot in (0, 90):
+            place(fps[ref], 0, 0, rot, back=True)
+            b0 = bbox_mm(fps[ref])
+            cx0, cy0 = (b0[0] + b0[2]) / 2.0, (b0[1] + b0[3]) / 2.0
+            w, h = b0[2] - b0[0], b0[3] - b0[1]
+            # candidate centres on a 0.5 mm grid, nearest to the target first
+            for ring in range(0, 260):
+                found = None
+                step = 0.5
+                for ix in range(-ring, ring + 1):
+                    for iy in range(-ring, ring + 1):
+                        if max(abs(ix), abs(iy)) != ring:
+                            continue
+                        cx, cy = t[0] + ix * step, t[1] + iy * step
+                        r = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+                        if rect_ok(r, ref):
+                            d = math.hypot(cx - t[0], cy - t[1])
+                            if found is None or d < found[0]:
+                                found = (d, cx, cy, r)
+                if found:
+                    if best is None or found[0] < best[0]:
+                        best = (found[0], rot, found[1], found[2], found[3], (cx0, cy0))
+                    break
+        if best is None:
+            unplaced.append(ref)
+            remaining.remove(ref)
+            continue
+        d, rot, cx, cy, r, (cx0, cy0) = best
+        place(fps[ref], cx - cx0, cy - cy0, rot, back=True)
+        placed[ref] = bbox_mm(fps[ref])
+        obstacles.append(placed[ref])
+        remaining.remove(ref)
+    if unplaced:
+        print('COULD NOT PLACE:', unplaced)
+
+    # ---- silkscreen: board name, HV placeholder note
+    board.Save(out_path)
+    return board, fps, placed, unplaced
+
+
+def write_project_rules(pro_path):
+    """Net classes: HV nets need big clearance, cathodes medium, power wide tracks."""
+    d = json.load(open(pro_path)) if os.path.exists(pro_path) else {}
+    base = {'bus_width': 12, 'clearance': 0.2, 'diff_pair_gap': 0.25, 'diff_pair_via_gap': 0.25, 'diff_pair_width': 0.2,
+            'line_style': 0, 'microvia_diameter': 0.3, 'microvia_drill': 0.1, 'pcb_color': 'rgba(0, 0, 0, 0.000)',
+            'schematic_color': 'rgba(0, 0, 0, 0.000)', 'track_width': 0.25, 'via_diameter': 0.8, 'via_drill': 0.4,
+            'wire_width': 6}
+
+    def cls(name, **kw):
+        c = dict(base)
+        c['name'] = name
+        c.update(kw)
+        return c
+    classes = [cls('Default'),
+               cls('HV', clearance=1.5, track_width=0.4),
+               cls('Cathode', clearance=0.6, track_width=0.25),
+               cls('Power', clearance=0.3, track_width=1.0, via_diameter=1.0, via_drill=0.5)]
+    patterns = [('HV', 'HV'), ('HV', '/ANBUS_*'), ('HV', '/ANODE_NX*'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
+                ('Cathode', '/KS*'), ('Cathode', '/KM*'), ('Cathode', '/KH*'),
+                ('Power', '+5V'), ('Power', 'GND'), ('Power', 'VIN_RAW')]
+    d['net_settings'] = {'classes': classes, 'meta': {'version': 4}, 'net_colors': None, 'netclass_assignments': None,
+                         'netclass_patterns': [{'netclass': c, 'pattern': p} for c, p in patterns]}
+    ds = d.setdefault('board', {}).setdefault('design_settings', {})
+    rules = ds.setdefault('rules', {})
+    rules.update({'min_clearance': 0.2, 'min_track_width': 0.2, 'min_through_hole_diameter': 0.3, 'min_via_diameter': 0.6,
+                  'min_copper_edge_clearance': 0.3, 'min_hole_to_hole': 0.25, 'min_hole_clearance': 0.25,
+                  'min_silk_clearance': 0.0})
+    json.dump(d, open(pro_path, 'w'), indent=2)
+    open(pro_path, 'a').write('\n')
+
+
+if __name__ == '__main__':
+    out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(KICAD_DIR, 'NixieClock.kicad_pcb'))
+    write_project_rules(os.path.splitext(out)[0] + '.kicad_pro')
+    board, fps, placed, unplaced = build(out)
+    print('wrote', out, '(%d footprints)' % len(fps))
+    sys.exit(1 if unplaced else 0)

@@ -86,7 +86,7 @@ PI_PINS = {
     '13': 'PWM_R', '11': 'PWM_G', '15': 'PWM_B',                 # GPIO 27, 17, 22
 }
 
-R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal'       # 0.25 W
+R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'          # 0.25 W, mounted standing up (saves board area)
 R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal'    # 0.5 W
 C_FP = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
 TO92 = 'Package_TO_SOT_THT:TO-92_Inline'
@@ -147,8 +147,8 @@ def pin_out(c, p):
     return (-cs, sn)
 
 
-def add(ref, libname, symname, value, fp, nets, x, y, desc='', rot=0, rails='symbol', mirror=False, tside='right'):
-    c = dict(mirror=mirror, tside=tside, ref=ref, lib=libname, name=symname, value=value, fp=fp, nets=nets, x=snap(x), y=snap(y),
+def add(ref, libname, symname, value, fp, nets, x, y, desc='', rot=0, rails='symbol', mirror=False, tside='right', vdy=0.0):
+    c = dict(mirror=mirror, tside=tside, vdy=vdy, ref=ref, lib=libname, name=symname, value=value, fp=fp, nets=nets, x=snap(x), y=snap(y),
              rot=rot, desc=desc, rails=rails)
     COMPONENTS.append(c)
     BYREF[ref] = c
@@ -305,8 +305,9 @@ def led_unit(n, lx, ly):
 
 def build():
     # ---- power input: one 5 V supply feeds the Pi, the LEDs, the K155ID1 chips and the HV module
-    add('J1', 'Connector', 'Barrel_Jack', '5V DC in', 'Connector_BarrelJack:BarrelJack_Horizontal',
-        {'1': 'VIN_RAW', '2': 'GND'}, 30, 50, '2.1 mm barrel jack, centre positive, 5 V 3 A supply')
+    add('J1', 'Connector_Generic', 'Conn_01x02', '5V DC in', 'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal',
+        {'1': 'VIN_RAW', '2': 'GND'}, 30, 50, '2-way screw terminal to the chassis-mounted DC socket: 1 = +5 V (centre), '
+        '2 = GND (sleeve). Supply: 5 V, 3 A', rot=180, mirror=True, rails='side', vdy=4.0)
     ry = P('J1', '1')[1]
     add('F1', 'Device', 'Polyfuse', 'PTC 3A (TBD)', 'Fuse:Fuse_Bourns_MF-RG300',
         {'1': 'VIN_RAW', '2': '+5V'}, 62, ry, rot=90)
@@ -481,7 +482,7 @@ def text_spots(c, sym):
         right = x + max(q[0] for q in corners)
         top = y - max(q[1] for q in corners)
         bottom = y - min(q[1] for q in corners)
-        return {'Reference': (left + 1.27, top - 1.8, 'left'), 'Value': (left + 1.27, bottom + 1.8, 'left')}
+        return {'Reference': (left + 1.27, top - 1.8, 'left'), 'Value': (left + 1.27, bottom + 1.8 + c.get('vdy', 0.0), 'left')}
     if max(xs) - min(xs) < 0.1:          # vertical two-pin part: text to the right
         dx = 4.4 if c['name'] in ('C_Polarized', 'D_Zener', 'Polyfuse') else 2.2
         if c.get('tside') == 'left':
