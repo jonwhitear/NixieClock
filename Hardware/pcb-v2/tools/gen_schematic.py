@@ -87,7 +87,7 @@ PI_PINS = {
 }
 
 R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'          # 0.25 W, mounted standing up (saves board area)
-R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal'    # 0.5 W
+R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P2.54mm_Vertical'      # 0.5 W, standing up
 C_FP = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
 TO92 = 'Package_TO_SOT_THT:TO-92_Inline'
 

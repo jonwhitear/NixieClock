@@ -49,7 +49,7 @@ GAP = 0.9                                # minimum gap between packed parts (bou
 PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; the Pi Zero hangs behind the board
 PI_KEEPOUT = (33.0, 33.0, 99.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
-HV_MODULE_SIZE = (36.0, 18.0)            # placeholder for the plug-in HV module (real size TBD)
+HV_MODULE_SIZE = (20.0, 10.0)            # placeholder for the plug-in HV module: 2 cm x 1 cm (only size known)
 HV_CENTRE = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
 TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'JP1', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
 RAILS = {'+5V', 'GND', 'HV', 'HVIN'}
@@ -199,6 +199,10 @@ def build(out_path):
         place(led, tx, TUBE_Y + LED_DY)                       # centre the row of four pads under the tube
         pc = sum(tomm(p.GetX()) for p in led.Pads()) / 4.0 - ORIGIN[0]
         place(led, tx + (tx - pc), TUBE_Y + LED_DY)
+        for p in led.Pads():                                   # 1.27 mm pitch: slim oval pads, 0.8 mm drill, keeps annular ring >= 0.13
+            p.SetDrillSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
+            p.SetSize(pcbnew.VECTOR2I(mm(1.05), mm(1.8)))
+            p.SetShape(pcbnew.PAD_SHAPE_OVAL)
         placed['LED%d' % n] = bbox_mm(led)
         pads_front.append(placed['LED%d' % n])
     for i, (hx, hy) in enumerate(HOLES):
@@ -251,12 +255,14 @@ def build(out_path):
             return None
         return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
 
+    gap_now = [GAP]
+
     def rect_ok(r, ref):
         if r[0] < EDGE_MARGIN or r[1] < EDGE_MARGIN or r[2] > BOARD_W - EDGE_MARGIN or r[3] > BOARD_H - EDGE_MARGIN:
             return False
         if ref in TALL and any(overlaps(r, z) for z in tall_zones):
             return False
-        return not any(overlaps(r, o, GAP) for o in obstacles)
+        return not any(overlaps(r, o, gap_now[0]) for o in obstacles)
 
     if os.environ.get('PCB_DEBUG'):
         for o in obstacles:
@@ -264,7 +270,12 @@ def build(out_path):
         print('TALL', tall_zones)
     unplaced = []
     rounds = 0
-    while remaining and rounds < 200:
+    retry = [0.6, 0.4, 0.3]                  # if parts do not fit, squeeze the gap a little and try the leftovers again
+    while (remaining or (unplaced and retry)) and rounds < 400:
+        if not remaining:
+            gap_now[0] = retry.pop(0)
+            print('retrying', unplaced, 'with gap', gap_now[0])
+            remaining, unplaced = unplaced, []
         rounds += 1
         cand = [(target(r), r) for r in remaining]
         talls = [c for c in cand if c[1] in TALL]
@@ -334,9 +345,9 @@ def write_project_rules(pro_path):
         c.update(kw)
         return c
     classes = [cls('Default'),
-               cls('HV', clearance=1.5, track_width=0.4),
+               cls('HV', clearance=0.9, track_width=0.4),
                cls('Cathode', clearance=0.6, track_width=0.25),
-               cls('Power', clearance=0.3, track_width=1.0, via_diameter=1.0, via_drill=0.5)]
+               cls('Power', clearance=0.2, track_width=1.0, via_diameter=1.0, via_drill=0.5)]
     patterns = [('HV', 'HV'), ('HV', '/ANBUS_*'), ('HV', '/ANODE_NX*'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
                 ('Cathode', '/KS*'), ('Cathode', '/KM*'), ('Cathode', '/KH*'),
                 ('Power', '+5V'), ('Power', 'GND'), ('Power', 'VIN_RAW')]
