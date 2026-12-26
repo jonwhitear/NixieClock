@@ -87,6 +87,13 @@ The code change is the two anode-pin constants in `clock_queue.py` (`MyAnodePin`
 join one bus, switched by one NPN (BC337 class) to GND, base through 1 k from the GPIO (27 red, 17 green, 22 blue) with a
 10 k pull-down. Each channel carries up to 6 x I_LED: at 15 mA that is 90 mA; the NPN has a wide margin, and its base current
 (3.3 - 0.7) / 1k ~ 2.6 mA saturates it.
+Decision: keep one series resistor per colour **per LED** (18 in total) rather than one shared per colour. Parallel LEDs
+on one resistor split the current by their forward-voltage spread, and blue/green have only ~1.8 V of headroom on 5 V, so
+a 0.1-0.2 V mismatch would make some tubes much brighter than others.
+
+Physical: each LED is pushed from the back through the tube's widened (5.3 mm) centre hole, dome to the front, and its four
+legs are bent over and soldered into four plated holes (1.27 mm pitch) just below that hole.
+
 Resistors (set once the LED is known): R = (5 - Vf) / I. For example, at 15 mA, a red LED (Vf ~ 2.0 V) needs
 about 200 ohm, and green/blue (Vf ~ 3.0-3.2 V) about 120-130 ohm. Placeholder only.
 
