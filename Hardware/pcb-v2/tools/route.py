@@ -61,6 +61,8 @@ def route(path, passes=40):
 
 
 def add_gnd_zones(board):
+    for z in list(board.Zones()):          # re-running must not stack a second set of zones
+        board.Remove(z)
     gnd = None
     for name, ni in board.GetNetsByName().items():
         if str(name) == 'GND':
