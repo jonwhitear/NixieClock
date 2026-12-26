@@ -17,6 +17,16 @@ for fp in b.GetFootprints():
     r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
     r.SetTextThickness(mm(0.15))
     v.SetVisible(False)
+# the tube footprint draws a silk circle round its centre hole; follow the hole (moved onto the tube axis, widened)
+for fp in b.GetFootprints():
+    if not fp.GetReference().startswith('NX'):
+        continue
+    hole = [p for p in fp.Pads() if str(p.GetNumber()) == ''][0]
+    for g in fp.GraphicalItems():
+        if g.GetShape() == pcbnew.SHAPE_T_CIRCLE and g.GetLayer() == pcbnew.F_SilkS:
+            r = hole.GetDrillSize().x // 2 + mm(0.3)
+            g.SetCenter(hole.GetPosition())
+            g.SetEnd(pcbnew.VECTOR2I(hole.GetX() + r, hole.GetY()))
 for z in b.Zones():
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
