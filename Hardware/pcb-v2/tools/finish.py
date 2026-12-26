@@ -29,6 +29,7 @@ for fp in b.GetFootprints():
             g.SetEnd(pcbnew.VECTOR2I(hole.GetX() + r, hole.GetY()))
 for z in b.Zones():
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+if b.Zones():
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 b.Save(sys.argv[1])
 print('widened', n, 'tracks')
