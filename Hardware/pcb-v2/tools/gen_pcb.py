@@ -43,7 +43,10 @@ TUBE_Y = 27.4
 TUBE_X = {6: 12.13, 5: 34.96, 4: 62.80, 3: 85.79, 2: 113.69, 1: 136.52}      # NX6 (hours tens) ... NX1 (seconds units)
 # Mounting holes (v1 board, M3 clearance 3.2 mm).
 HOLES = [(2.73, 2.80), (146.0, 2.90), (146.0, 61.10), (2.73, 61.10)]
-LED_DY = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
+LED_HOLE = 5.3                           # enlarged centre hole: the 5 mm LED goes through it from the back
+LED_PAD_Y0 = 3.2                         # LED pads start this far below the tube centre (just below the hole / LED rim)
+LED_PAD_W, LED_PAD_L = 1.07, 1.8         # four plated holes at the LED's 1.27 mm leg pitch; the legs are bent over and pushed through
+LED_DY_UNUSED = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
 EDGE_MARGIN = 1.2
 GAP = 0.9                                # minimum gap between packed parts (bounding boxes)
 PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; the Pi Zero hangs behind the board
@@ -198,15 +201,33 @@ def build(out_path):
     for n, tx in TUBE_X.items():
         fix('NX%d' % n, tx, TUBE_Y)
         pads_front.append((tx - 10.5, TUBE_Y - 10.5, tx + 10.5, TUBE_Y + 10.5))
+        # the 5 mm LED is pushed through the tube's centre hole from the back (dome to the front, rim on the back)
+        # and its four legs are bent over and pushed back through four plated holes just below the hole
+        # the library footprint's pin ring is not centred on its origin (the centre hole is ~0.5 mm off): centre the
+        # RING on the tube position, and put the centre hole and the LED holes on the same axis
+        nxf = fps['NX%d' % n]
+        ring = [tomm(p.GetX()) - ORIGIN[0] for p in nxf.Pads() if str(p.GetNumber()) != '']
+        ring_cx = (min(ring) + max(ring)) / 2.0
+        fix('NX%d' % n, tx - (ring_cx - tx), TUBE_Y)
+        for p in nxf.Pads():
+            if str(p.GetNumber()) == '':
+                p.SetDrillSize(pcbnew.VECTOR2I(mm(LED_HOLE), mm(LED_HOLE)))
+                p.SetSize(pcbnew.VECTOR2I(mm(LED_HOLE), mm(LED_HOLE)))
+                p.SetPosition(V(tx, TUBE_Y))
         led = fps['LED%d' % n]
-        place(led, tx, TUBE_Y + LED_DY)                       # centre the row of four pads under the tube
-        pc = sum(tomm(p.GetX()) for p in led.Pads()) / 4.0 - ORIGIN[0]
-        place(led, tx + (tx - pc), TUBE_Y + LED_DY)
-        for p in led.Pads():                                   # 1.27 mm pitch: slim oval pads, 0.8 mm drill, keeps annular ring >= 0.13
+        place(led, tx, TUBE_Y)
+        xs = [tomm(p.GetX()) - ORIGIN[0] for p in led.Pads()]
+        pc = sum(xs) / len(xs)
+        for p in led.Pads():
+            px = tomm(p.GetX()) - ORIGIN[0] - pc + tx
+            p.SetShape(pcbnew.PAD_SHAPE_OVAL)                   # plated through-hole, slim oval: 1.27 mm leg pitch
             p.SetDrillSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
-            p.SetSize(pcbnew.VECTOR2I(mm(1.05), mm(1.8)))
-            p.SetShape(pcbnew.PAD_SHAPE_OVAL)
-        placed['LED%d' % n] = bbox_mm(led)
+            p.SetSize(pcbnew.VECTOR2I(mm(LED_PAD_W), mm(LED_PAD_L)))
+            p.SetPosition(V(px, TUBE_Y + LED_PAD_Y0 + LED_PAD_L / 2.0))
+        for g in list(led.GraphicalItems()):                    # the LED outline would sit on the tube's footprint
+            led.Remove(g)
+        # keep parts off the back of the LED rim (dia ~5.8 mm) and off its pads
+        placed['LED%d' % n] = (tx - 3.4, TUBE_Y - 3.4, tx + 3.4, TUBE_Y + LED_PAD_Y0 + LED_PAD_L + 0.4)
         pads_front.append(placed['LED%d' % n])
     for i, (hx, hy) in enumerate(HOLES):
         fix('H%d' % (i + 1), hx, hy)
