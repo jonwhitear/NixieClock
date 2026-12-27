@@ -53,8 +53,8 @@ PI_HEADER_CENTRE = (34.0, 60.4)          # 2x20 socket along the bottom edge; th
 PI_KEEPOUT = (1.0, 33.0, 67.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
 # the anode-switch circuit is packed as one compact block, before everything else, around this point
-CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2',
-           'R1', 'QH1', 'RH1', 'RH2', 'RH3']      # the whole high-voltage / HV-control circuit stays together
+CLUSTER = ['R1', 'RD1', 'QN1', 'QP1', 'QN2', 'QP2', 'RD2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 
+           'QH1', 'RH1', 'RH2', 'RH3']      # the whole high-voltage / HV-control circuit stays together
 CLUSTER_CENTRE = (125.0, 46.0)           # ... near the HV terminal block J2, by mounting hole H3 (bottom right)
 # screw terminals (centre x, y, rotation); wire entry must face the board edge they sit on (their entry is at the footprint's top)
 TERMINALS = {'J2': (127.0, 59.0, 180),   # HV module: bottom edge, bottom-right corner by H3
@@ -354,6 +354,11 @@ def build(out_path):
             t, ref = max(pool, key=lambda c: area(c[1]))
         if ref == 'J2':
             t = J2_TARGET
+        elif ref == 'R1':                    # HV bleeder: beside J2's HV terminal (and TP1)
+            t = ((placed['TP1'][0] + placed['TP1'][2]) / 2.0, (placed['TP1'][1] + placed['TP1'][3]) / 2.0)
+        elif ref in ('RD1', 'RD2'):          # anode bus pull-downs: beside the bus end of RA1 / RA2, near QP1 / QP2
+            ra = placed['RA1' if ref == 'RD1' else 'RA2']
+            t = (ra[0] - 2.0 if ref == 'RD1' else (ra[0] + ra[2]) / 2.0, ra[3] - 2.0)
         elif ref == 'D2':                    # the TVS clamp belongs at the power input
             t = (TERMINALS['J1'][0], TERMINALS['J1'][1])
         elif ref in CLUSTER and (t is None or ref == 'QN1'):
