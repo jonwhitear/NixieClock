@@ -89,10 +89,19 @@ def restrict_nets(t, patterns):
     return t[:start] + _dump(out) + t[i + 1:], len(kept)
 
 
-def route(path, passes=40, only=None):
+def route(path, passes=40, only=None, clearance_um=None, width_um=None):
     if not (FREEROUTING and os.path.exists(FREEROUTING)):
         raise SystemExit('set FREEROUTING to the freerouting-cli binary')
     board = pcbnew.LoadBoard(path)
+    preserved = []
+    if only:
+        # Importing the router's session replaces ALL tracks, so remember the ones on nets we are not routing now
+        import re
+        rx = [re.compile(p) for p in only]
+        for t in board.GetTracks():
+            if not any(r.fullmatch(t.GetNetname()) for r in rx):
+                preserved.append((t.GetNetname(), t.Duplicate()))
+        print('keeping %d existing tracks/vias on other nets' % len(preserved))
     work = tempfile.mkdtemp()
     dsn, ses = os.path.join(work, 'board.dsn'), os.path.join(work, 'board.ses')
     if not pcbnew.ExportSpecctraDSN(board, dsn):
@@ -101,6 +110,14 @@ def route(path, passes=40, only=None):
     # (NegativeArraySizeException in DrillPageArray), so coarsen to 1 um units.
     t = open(dsn).read().replace('(resolution um 10)', '(resolution um 1)')
     t = inset_boundary(t, 500)       # keep copper 0.5 mm away from the board edge (rule: 0.3 mm)
+    if clearance_um:
+        # Freerouting enforces a class's clearance only against items of its own class, so for the HV step give every
+        # class the same (large) clearance: the HV tracks then keep that distance from everything.
+        import re
+        t = re.sub(r'\(clearance (\d+)\)', '(clearance %d)' % clearance_um, t)
+    if width_um:                          # Freerouting also ignores per-class widths: set one for the whole run
+        import re
+        t = re.sub(r'\(width (\d+)\)', '(width %d)' % width_um, t)
     if only:
         t, n = restrict_nets(t, only)
         print('routing only %d nets matching %s' % (n, only))
@@ -116,6 +133,11 @@ def route(path, passes=40, only=None):
         raise SystemExit('freerouting produced no session file')
     if not pcbnew.ImportSpecctraSES(board, ses):
         raise SystemExit('SES import failed')
+    for name, item in preserved:                      # put the earlier steps' routing back
+        ni = board.FindNet(name)
+        if ni is not None:
+            item.SetNet(ni)
+        board.Add(item)
     return board
 
 
@@ -151,6 +173,7 @@ def add_gnd_zones(board):
 # named groups of nets for step-by-step routing
 GROUPS = {
     'hv': [r'/HV', r'/ANBUS_.*', r'/QPB_.*', r'/QNC_.*', r'Net-\(NX\d-PadA\)'],
+    'power': [r'\+5V', r'VIN_RAW'],
 }
 
 if __name__ == '__main__':
@@ -160,11 +183,14 @@ if __name__ == '__main__':
     ap.add_argument('--passes', type=int, default=40)
     ap.add_argument('--group', choices=sorted(GROUPS), help='route only this group of nets (others stay as obstacles)')
     ap.add_argument('--nets', help='comma-separated regexes of net names to route, e.g. "/HV,/ANBUS_.*"')
+    ap.add_argument('--clearance', type=float, help='override every clearance in the router input, in mm (HV step: 0.95)')
+    ap.add_argument('--width', type=float, help='override every track width in the router input, in mm')
     ap.add_argument('--zones', action='store_true', help='also add the GND zones when done')
     a = ap.parse_args()
     path = os.path.abspath(a.board)
     only = GROUPS[a.group] if a.group else (a.nets.split(',') if a.nets else None)
-    b = route(path, a.passes, only)
+    b = route(path, a.passes, only, int(a.clearance * 1000) if a.clearance else None,
+              int(a.width * 1000) if a.width else None)
     b.Save(path)
     print('routed, saved', path)
     if a.zones or not only:

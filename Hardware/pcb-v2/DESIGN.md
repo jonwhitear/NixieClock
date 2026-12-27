@@ -37,8 +37,9 @@ HV on. A BC337 (QH1, base 1 k from the GPIO and 10 k to GND) pulls ENABLE low, a
 supply holds ENABLE high, so the HV stays **off** whenever the GPIO is low or floating, including while the Pi boots. GPIO 10
 was chosen because GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*. `clock_queue.py` does not drive
 GPIO 10 yet: that is part of the code update when the board is final.
-The module's power comes through jumper JP1 from +5V. Remove the jumper to measure the module's current, or to feed JP1 pin 2
-from a separate 5-9 V supply if the 5 V rail turns out to sit too close to the module's 5 V minimum.
+The module's power comes from the +5V rail through J2 pin 1 (no jumper). To measure the module's current, put a meter in the
+J2 pin 1 wire; to feed it from a separate 5-9 V supply instead (if the 5 V rail turns out to sit too close to the module's
+5 V minimum), wire that supply to the module and leave J2 pin 1 unconnected.
 
 Risks with this module, to settle on the bench **before ordering the board**:
 - **Strike margin.** The IN-12 strikes at up to about 170 V *(secondary sources)*. A fixed 170 V output has no margin, so some

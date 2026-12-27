@@ -139,7 +139,7 @@ def main(sch):
     for p in ('1', '17'):
         check(net_of(nets, 'J3', p) is None or len(nets[net_of(nets, 'J3', p)]) == 1, 'Pi 3V3 pin %s should be unused' % p)
     check(('J2', '4') in nets['HV'] and ('J2', '2') in nets['GND'] and ('J2', '3') in nets['HV_EN'], 'HV module terminal block')
-    check(nets['HVIN'] == {('J2', '1'), ('JP1', '2'), ('RH3', '1')} and ('JP1', '1') in nets['+5V'], 'HV module is powered through JP1')
+    check(('J2', '1') in nets['+5V'] and ('RH3', '1') in nets['+5V'], 'HV module is powered straight from +5V (J2 pin 1); ENABLE pull-up to +5V')
     check(nets['HV_EN'] == {('J2', '3'), ('QH1', '1'), ('RH3', '2')} and ('QH1', '3') in nets['GND'], 'HV enable: transistor collector -> ENABLE, pull-up to HVIN')
     check(('J3', str(BCM_TO_PIN[10])) in nets['HV_ON'] and ('RH1', '1') in nets['HV_ON'], 'HV enable comes from GPIO 10')
     check(nets[net_of(nets, 'QH1', '2')] == {('RH1', '2'), ('RH2', '1'), ('QH1', '2')}, 'HV enable transistor base')

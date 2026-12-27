@@ -54,7 +54,7 @@ PI_KEEPOUT = (1.0, 33.0, 67.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers:
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
 # the anode-switch circuit is packed as one compact block, before everything else, around this point
 CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2',
-           'R1', 'TP1', 'QH1', 'RH1', 'RH2', 'RH3']      # the whole high-voltage / HV-control circuit stays together
+           'R1', 'QH1', 'RH1', 'RH2', 'RH3']      # the whole high-voltage / HV-control circuit stays together
 CLUSTER_CENTRE = (125.0, 46.0)           # ... near the HV terminal block J2, by mounting hole H3 (bottom right)
 # screw terminals (centre x, y, rotation); wire entry must face the board edge they sit on (their entry is at the footprint's top)
 TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right corner by H3
@@ -62,11 +62,12 @@ TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right 
              'C1': (91.5, 9.0, 0)}       # 1000 uF smoothing capacitor, right beside J1
 FRONT_ROW_Y = (42.6, 45.6, 48.6)         # LED resistors (R, G, B) lie flat on the FRONT, in the free band under each tube
 COPYRIGHT = '© Jon Whitear - jon@whitear.org'
+TP1_DX = 6.0                             # TP1 sits this far beyond J2's HV terminal, along the edge
 RA_DY = 4.6                              # tube anode resistors lie flat below their tube; this far below the anode pin
 J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
 HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
-TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'JP1', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
-RAILS = {'+5V', 'GND', 'HV', 'HVIN'}
+TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
+RAILS = {'+5V', 'GND', 'HV'}
 
 mm = pcbnew.FromMM
 
@@ -248,6 +249,16 @@ def build(out_path):
         placed[ref] = bbox_mm(fp)
         pads_front.append(placed[ref])
 
+    # HV test point TP1 right beside J2, level with it, just past the HV terminal (pin 4)
+    j2 = fps['J2']
+    hvpad = [p for p in j2.Pads() if str(p.GetNumber()) == '4'][0]
+    tp = fps['TP1']
+    jb = placed['J2']
+    side = -1 if tomm(hvpad.GetX()) - ORIGIN[0] < (jb[0] + jb[2]) / 2.0 else 1      # the end of J2 that the HV pin is at
+    place(tp, tomm(hvpad.GetX()) - ORIGIN[0] + side * TP1_DX, (jb[1] + jb[3]) / 2.0, 0, back=True)
+    placed['TP1'] = bbox_mm(tp)
+    pads_front.append(placed['TP1'])
+
     # tube anode resistors: lying flat under each tube, pad 2 right under the tube's anode pin, pad 1 to its left
     for n, tx in TUBE_X.items():
         ra = fps['RA%d' % n]
@@ -416,7 +427,7 @@ def write_project_rules(pro_path):
                cls('HV', clearance=0.9, track_width=0.4),
                cls('Cathode', clearance=0.6, track_width=0.25),
                cls('Power', clearance=0.2, track_width=0.6, via_diameter=0.9, via_drill=0.45)]
-    patterns = [('HV', 'HV'), ('HV', '/ANBUS_*'), ('HV', '/ANODE_NX*'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
+    patterns = [('HV', '/HV'), ('HV', '/ANBUS_*'), ('HV', 'Net-(NX?-PadA)'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
                 ('Cathode', '/KS*'), ('Cathode', '/KM*'), ('Cathode', '/KH*'),
                 ('Power', '+5V'), ('Power', 'GND'), ('Power', 'VIN_RAW')]
     d['net_settings'] = {'classes': classes, 'meta': {'version': 4}, 'net_colors': None, 'netclass_assignments': None,

@@ -62,8 +62,8 @@ is final). The 5 V rail also carries the HV module's switching current, so keep 
 capacitor next to the module. The Pi is powered through the header's 5 V pins, so its micro-USB power input must stay
 unplugged.
 
-**High voltage (about 170-180 V).** A plug-in module (decision 12) on a through-hole footprint, powered from the +5V rail
-through a jumper (JP1: remove it to measure the module current or to power the module separately). The owner's
+**High voltage (about 170-180 V).** A module mounted separately in the chassis (wired to terminal block J2), powered from the +5V rail
+straight from J2 pin 1 (no jumper: put a meter in that wire to measure the module current, or power the module separately). The owner's
 module is a **5-9 V input, 170 V output** boost converter (an Amazon listing; no output-current rating, pinout or
 adjustment stated in the pasted specification). Its output goes to a test point and the anode switches.
 Open risks, to bench-test before ordering the board: the fixed 170 V is right at the IN-12's strike limit

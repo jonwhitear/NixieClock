@@ -329,13 +329,9 @@ def build():
 
     # ---- high-voltage module, its power jumper and test points
     add('J2', 'Connector_Generic', 'Conn_01x04', 'HV module', 'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal',
-        {'1': 'HVIN', '2': 'GND', '3': 'HV_EN', '4': 'HV'}, 74, 130,
-        'Screw terminals to the HV module, which is mounted separately in the chassis: 1 power in (5-9 V), 2 GND, '
+        {'1': '+5V', '2': 'GND', '3': 'HV_EN', '4': 'HV'}, 74, 130,
+        'Screw terminals to the HV module, which is mounted separately in the chassis: 1 power in (+5 V), 2 GND, '
         '3 ENABLE (low = HV on, high = HV off), 4 HV out (~170 V)', rails='side')
-    add('JP1', 'Connector_Generic', 'Conn_01x02', 'HV module power', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical',
-        {'1': '+5V', '2': 'HVIN'}, 28, 130, 'Fit a jumper to power the module from +5V. Remove it to measure the module '
-        'current, or to feed it from a separate 5-9 V supply', rot=180, rails='side')
-    W('HVIN', 'JP1.2', 'J2.1', label=True)
     # HV enable: the module's ENABLE pin is active low. A BC337 pulls it low when GPIO 10 is high, and a 10 k pull-up
     # to the module supply keeps the HV OFF whenever the GPIO is low, floating or the Pi is not yet running.
     add('QH1', 'Transistor_BJT', 'BC337', 'BC337', TO92, {'B': 'QHB', 'C': 'HV_EN', 'E': 'GND'}, 800, 130)
@@ -343,7 +339,7 @@ def build():
     add('RH2', 'Device', 'R', '10k', R_FP, {'1': 'QHB', '2': 'GND'}, xh - 3.81, 133.81)
     add('RH1', 'Device', 'R', '1k', R_FP, {'1': 'HV_ON', '2': 'QHB'}, xh - 3.81 - 11.43, 130, rot=90)
     W('QHB', 'RH1.2', 'RH2.1', 'QH1.B')
-    add('RH3', 'Device', 'R', '10k', R_FP, {'1': 'HVIN', '2': 'HV_EN'}, 830, 118, rot=90)
+    add('RH3', 'Device', 'R', '10k', R_FP, {'1': '+5V', '2': 'HV_EN'}, 830, 118, rot=90)
     add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HV_FP, {'1': 'HV', '2': 'GND'}, 120, 134)
     for i, (ref, net) in enumerate([('TP1', 'HV'), ('TP2', '+5V'), ('TP3', 'GND')]):
         add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm', {'1': net},
