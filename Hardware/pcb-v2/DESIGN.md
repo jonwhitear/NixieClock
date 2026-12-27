@@ -124,8 +124,11 @@ Four M3 holes (3.2 mm), centres 4 mm in from each edge of the 150 x 65 mm board:
 The bottom-left hole (4, 61) lies under the Pi Zero: fit that screw before plugging the Pi in, and do not put a post
 behind the board there.
 
-## Ground
+## Routing and ground
 
-Ground is a copper plane on both layers (`route.py`), with short tracks to the pads the planes cannot reach
-(`stitch_gnd.py`). Pi header pins 25 and 30 are left unconnected because signal tracks box them in; the other six
-ground pins (6, 9, 14, 20, 34, 39) carry the Pi's return current.
+The HV, 5 V and LED nets were routed with `route.py` and `led_links.py`, then `route_bus.py` routed the cathodes and Pi
+lines in a fixed order (cathodes 1-5 from the left tube of each pair to its driver, 6-0 from the right, then the
+cross-links, then the Pi lines). Ground is a copper plane on both layers, with short tracks to the pads the planes
+cannot reach (`stitch_gnd.py`). All eight Pi header ground pins are connected.
+
+Re-running `gen_pcb.py` rebuilds the board without routing and discards hand edits.

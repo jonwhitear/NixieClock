@@ -9,14 +9,19 @@ clearance (HV, cathode, default), then refills the planes. Run with KiCad's Pyth
 """
 import heapq
 import math
+import os
+import re
+import subprocess
 import sys
+import tempfile
 
 import pcbnew
 
 mm, tomm = pcbnew.FromMM, pcbnew.ToMM
-PASSES = [(0.2, 0.25, 0.8, 0.4, 0.03), (0.127, 0.2, 0.6, 0.3, 0.005)]   # grid, track, via, drill, extra clearance:
+PASSES = [(0.2, 0.25, 0.8, 0.4, 0.03), (0.127, 0.2, 0.6, 0.3, 0.005), (0.1, 0.2, 0.6, 0.3, 0.001)]   # grid, track, via, drill, extra clearance:
 EDGE, VIA_COST = 0.5, 15                                            # roomy first, then fine for what is left
 LAYERS = (pcbnew.F_Cu, pcbnew.B_Cu)
+KICAD_CLI = os.environ.get('KICAD_CLI', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli')
 
 
 class Board:
@@ -213,8 +218,32 @@ def stitch(path):
 
 def main(path):
     global GRID, WIDTH, VIA, DRILL, MARGIN
-    for GRID, WIDTH, VIA, DRILL, MARGIN in PASSES:
-        stitch(path)
+    for _ in range(4):
+        for GRID, WIDTH, VIA, DRILL, MARGIN in PASSES:
+            stitch(path)
+        if not drop_starved(path):
+            break
+
+
+def drop_starved(path):
+    """Pads whose plane spokes are too few or lead only to a cut-off scrap: connect them by track alone instead."""
+    report = os.path.join(tempfile.mkdtemp(), 'drc.txt')
+    subprocess.run([KICAD_CLI, 'pcb', 'drc', '--severity-error', '-o', report, path], check=True, capture_output=True)
+    starved = set()
+    for block in re.split(r'\n(?=\[)', open(report).read()):
+        if block.startswith('[starved_thermal'):
+            starved.update(re.findall(r'PTH pad (\w+) \[GND\] of (\w+)', block))
+    if not starved:
+        return False
+    b = pcbnew.LoadBoard(path)
+    for num, ref in starved:
+        for p in b.FindFootprintByReference(ref).Pads():
+            if str(p.GetNumber()) == num:
+                p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_NONE)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    b.Save(path)
+    print('%d pads taken off the plane spokes' % len(starved))
+    return True
 
 
 if __name__ == '__main__':

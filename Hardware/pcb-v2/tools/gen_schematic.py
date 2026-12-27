@@ -78,7 +78,7 @@ DRIVER_OUT = {0: '16', 1: '15', 2: '8', 3: '9', 4: '13', 5: '14', 6: '11', 7: '1
 # left unconnected. Bit 3 is the most significant bit (the chip's input D), bit 0 the least (input A).
 PI_PINS = {
     '2': '+5V', '4': '+5V',
-    '6': 'GND', '9': 'GND', '14': 'GND', '20': 'GND', '34': 'GND', '39': 'GND',
+    '6': 'GND', '9': 'GND', '14': 'GND', '20': 'GND', '25': 'GND', '30': 'GND', '34': 'GND', '39': 'GND',
     '24': 'S_B3', '18': 'S_B2', '22': 'S_B1', '26': 'S_B0',      # GPIO 8, 24, 25, 7   (seconds)
     '38': 'M_B3', '32': 'M_B2', '36': 'M_B1', '40': 'M_B0',      # GPIO 20, 12, 16, 21 (minutes)
     '35': 'H_B3', '31': 'H_B2', '33': 'H_B1', '37': 'H_B0',      # GPIO 19, 6, 13, 26  (hours)

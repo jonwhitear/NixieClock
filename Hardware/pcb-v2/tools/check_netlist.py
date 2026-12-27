@@ -135,7 +135,7 @@ def main(sch):
 
     # 6. rails
     check(('J3', '2') in nets['+5V'] and ('J3', '4') in nets['+5V'], 'Pi 5 V pins 2 and 4 must be on +5V')
-    check(all(('J3', p) in nets['GND'] for p in ('6', '9', '14', '20', '34', '39')), 'Pi ground pins (25 and 30 are left unconnected: tracks box them in)')
+    check(all(('J3', p) in nets['GND'] for p in ('6', '9', '14', '20', '25', '30', '34', '39')), 'Pi ground pins')
     for p in ('1', '17'):
         check(net_of(nets, 'J3', p) is None or len(nets[net_of(nets, 'J3', p)]) == 1, 'Pi 3V3 pin %s should be unused' % p)
     check(('J2', '4') in nets['HV'] and ('J2', '2') in nets['GND'] and ('J2', '3') in nets['HV_EN'], 'HV module terminal block')
