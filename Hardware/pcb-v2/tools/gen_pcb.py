@@ -61,6 +61,7 @@ TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right 
              'J1': (105.5, 7.0, 0),      # 5 V power: top edge, next to the smoothing capacitor C1
              'C1': (91.5, 9.0, 0)}       # 1000 uF smoothing capacitor, right beside J1
 FRONT_ROW_Y = (42.6, 45.6, 48.6)         # LED resistors (R, G, B) lie flat on the FRONT, in the free band under each tube
+COPYRIGHT = '(c) Jon Whitear - jon@whitear.org'
 RA_DY = 4.6                              # tube anode resistors lie flat below their tube; this far below the anode pin
 J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
 HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
@@ -344,6 +345,8 @@ def build(out_path):
             t, ref = max(pool, key=lambda c: area(c[1]))
         if ref == 'J2':
             t = J2_TARGET
+        elif ref == 'D2':                    # the TVS clamp belongs at the power input
+            t = (TERMINALS['J1'][0], TERMINALS['J1'][1])
         elif ref in CLUSTER and (t is None or ref == 'QN1'):
             t = CLUSTER_CENTRE
         elif t is None:
@@ -384,7 +387,14 @@ def build(out_path):
     if unplaced:
         print('COULD NOT PLACE:', unplaced)
 
-    # ---- silkscreen: board name, HV placeholder note
+    # ---- silkscreen on the front: copyright line along the top edge (clear of the mounting holes and the pads)
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(COPYRIGHT)
+    t.SetLayer(pcbnew.F_SilkS)
+    t.SetPosition(V(BOARD_W / 2.0, 2.4))
+    t.SetTextSize(pcbnew.VECTOR2I(mm(1.0), mm(1.0)))
+    t.SetTextThickness(mm(0.15))
+    board.Add(t)
     board.Save(out_path)
     return board, fps, placed, unplaced
 
