@@ -138,8 +138,11 @@ def main(sch):
     check(all(('J3', p) in nets['GND'] for p in ('6', '9', '14', '20', '25', '30', '34', '39')), 'Pi ground pins')
     for p in ('1', '17'):
         check(net_of(nets, 'J3', p) is None or len(nets[net_of(nets, 'J3', p)]) == 1, 'Pi 3V3 pin %s should be unused' % p)
-    check(('J2', '3') in nets['HV'] and ('J2', '2') in nets['GND'] and ('J2', '4') in nets['GND'], 'HV module header')
-    check(nets['HVIN'] == {('J2', '1'), ('JP1', '2')} and ('JP1', '1') in nets['+5V'], 'HV module is powered through JP1')
+    check(('J2', '4') in nets['HV'] and ('J2', '2') in nets['GND'] and ('J2', '3') in nets['HV_EN'], 'HV module terminal block')
+    check(nets['HVIN'] == {('J2', '1'), ('JP1', '2'), ('RH3', '1')} and ('JP1', '1') in nets['+5V'], 'HV module is powered through JP1')
+    check(nets['HV_EN'] == {('J2', '3'), ('QH1', '1'), ('RH3', '2')} and ('QH1', '3') in nets['GND'], 'HV enable: transistor collector -> ENABLE, pull-up to HVIN')
+    check(('J3', str(BCM_TO_PIN[10])) in nets['HV_ON'] and ('RH1', '1') in nets['HV_ON'], 'HV enable comes from GPIO 10')
+    check(nets[net_of(nets, 'QH1', '2')] == {('RH1', '2'), ('RH2', '1'), ('QH1', '2')}, 'HV enable transistor base')
     check(nets['VIN_RAW'] == {('J1', '1'), ('F1', '1')}, 'input: jack tip -> PTC only: %s' % sorted(nets['VIN_RAW']))
     check(('F1', '2') in nets['+5V'] and ('D2', '1') in nets['+5V'] and ('D2', '2') in nets['GND']
           and ('J1', '2') in nets['GND'], 'input protection: PTC to +5V, TVS cathode on +5V / anode on GND, jack sleeve on GND')

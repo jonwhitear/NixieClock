@@ -52,11 +52,11 @@ GAP = 0.9                                # minimum gap between packed parts (bou
 PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; the Pi Zero hangs behind the board
 PI_KEEPOUT = (33.0, 33.0, 99.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
-HV_MODULE_SIZE = (20.0, 10.0)            # placeholder for the plug-in HV module: 2 cm x 1 cm (only size known)
 # the anode-switch circuit is packed as one compact block, before everything else, around this point
 CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2']
 CLUSTER_CENTRE = (78.0, 49.0)
-HV_CENTRE = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
+J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
+HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
 TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'JP1', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
 RAILS = {'+5V', 'GND', 'HV', 'HVIN'}
 
@@ -157,24 +157,6 @@ def build(out_path):
         board.Add(fp)
         fps[ref] = fp
 
-    # ---- HV module placeholder: a pad-less footprint that only reserves (and draws) the module's area
-    hv = pcbnew.FOOTPRINT(board)
-    hv.SetReference('HVMOD')
-    hv.SetValue('HV module (TBD)')
-    w, h = HV_MODULE_SIZE
-    for (x1, y1, x2, y2) in [(-w / 2, -h / 2, w / 2, -h / 2), (w / 2, -h / 2, w / 2, h / 2),
-                             (w / 2, h / 2, -w / 2, h / 2), (-w / 2, h / 2, -w / 2, -h / 2)]:
-        sh = pcbnew.PCB_SHAPE(hv)
-        sh.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        sh.SetLayer(pcbnew.F_SilkS)
-        sh.SetStart(pcbnew.VECTOR2I(mm(x1), mm(y1)))
-        sh.SetEnd(pcbnew.VECTOR2I(mm(x2), mm(y2)))
-        sh.SetWidth(mm(0.2))
-        hv.Add(sh)
-    board.Add(hv)
-    fps['HVMOD'] = hv
-    comps['HVMOD'] = dict(value='HV module (TBD)', fp='')
-
     # ---- outline
     def line(x1, y1, x2, y2):
         s = pcbnew.PCB_SHAPE(board)
@@ -215,17 +197,20 @@ def build(out_path):
                 p.SetSize(pcbnew.VECTOR2I(mm(LED_HOLE), mm(LED_HOLE)))
                 p.SetPosition(V(tx, TUBE_Y))
         led = fps['LED%d' % n]
-        place(led, tx, TUBE_Y)
+        # The LED is a back-side part: its footprint is on B.Cu. Check (printed below) that pad 1 is the LEFT pad, as seen from
+        # the front: the dome faces the front, so a mirrored order would cross the red/green/blue legs. The origin is
+        # chosen so its row of four through-holes sits centred under the tube, just below the widened centre hole.
+        place(led, 0, 0, 0, back=True)
         xs = [tomm(p.GetX()) - ORIGIN[0] for p in led.Pads()]
-        pc = sum(xs) / len(xs)
+        ys = [tomm(p.GetY()) - ORIGIN[1] for p in led.Pads()]
+        cx0, cy0 = sum(xs) / len(xs), sum(ys) / len(ys)
         for p in led.Pads():
-            px = tomm(p.GetX()) - ORIGIN[0] - pc + tx
             p.SetShape(pcbnew.PAD_SHAPE_OVAL)                   # plated through-hole, slim oval: 1.27 mm leg pitch
             p.SetDrillSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
             p.SetSize(pcbnew.VECTOR2I(mm(LED_PAD_W), mm(LED_PAD_L)))
-            p.SetPosition(V(px, TUBE_Y + LED_PAD_Y0 + LED_PAD_L / 2.0))
-        for g in list(led.GraphicalItems()):                    # the LED outline would sit on the tube's footprint
-            led.Remove(g)
+        place(led, tx - cx0, TUBE_Y + LED_PAD_Y0 + LED_PAD_L / 2.0 - cy0, 0, back=True)
+        px = {str(p.GetNumber()): p.GetX() for p in led.Pads()}
+        assert px['1'] < px['2'] < px['3'] < px['4'], 'LED%d pad order is mirrored' % n
         # keep parts off the back of the LED rim (dia ~5.8 mm) and off its pads
         placed['LED%d' % n] = (tx - 3.4, TUBE_Y - 3.4, tx + 3.4, TUBE_Y + LED_PAD_Y0 + LED_PAD_L + 0.4)
         pads_front.append(placed['LED%d' % n])
@@ -246,14 +231,11 @@ def build(out_path):
         fp.SetPosition(pcbnew.VECTOR2I(fp.GetPosition().x + mm(dx), fp.GetPosition().y + mm(dy)))
         placed[ref] = bbox_mm(fp)
 
-    # HV module placeholder: fixed; it floats on its header, so it only keeps TALL parts away
-    place(fps['HVMOD'], HV_CENTRE[0], HV_CENTRE[1], 0, back=True)
-    placed['HVMOD'] = bbox_mm(fps['HVMOD'])
-    tall_zones = [PI_KEEPOUT, placed['HVMOD']]
+    tall_zones = [PI_KEEPOUT]
     obstacles = list(pads_front) + [placed[r] for r in placed if r.startswith(('J3', 'U'))]
 
     # ---- pack the rest
-    remaining = [r for r in comps if r not in placed and r != 'HVMOD']
+    remaining = [r for r in comps if r not in placed]
     nets_of = {}
     for name, nodes in nets.items():
         if name in RAILS or len(nodes) > 4:        # buses would pull every part toward the middle
@@ -320,7 +302,7 @@ def build(out_path):
         else:
             t, ref = max(pool, key=lambda c: area(c[1]))
         if ref == 'J2':
-            t = ((placed['HVMOD'][0] + placed['HVMOD'][2]) / 2.0, (placed['HVMOD'][1] + placed['HVMOD'][3]) / 2.0)
+            t = J2_TARGET
         elif ref in CLUSTER and (t is None or ref == 'QN1'):
             t = CLUSTER_CENTRE
         elif t is None:

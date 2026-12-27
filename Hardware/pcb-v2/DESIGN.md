@@ -30,6 +30,13 @@ the header.
 ## 3. High voltage
 
 HV module (5-9 V in, 170 V out per the owner's product listing, **maximum output current not stated**) -> HV rail -> test point.
+The module is **not on the board**: it is mounted separately in the chassis and wired to a 4-way screw terminal, J2
+(1 power in, 2 GND, 3 ENABLE, 4 HV out; the HV terminal is last, with the ENABLE terminal next to GND).
+ENABLE on the module is active low (low = HV on, high = HV off). GPIO 10 (header pin 19, "HV_ON") drives it: high turns the
+HV on. A BC337 (QH1, base 1 k from the GPIO and 10 k to GND) pulls ENABLE low, and a 10 k pull-up (RH3) to the module's own
+supply holds ENABLE high, so the HV stays **off** whenever the GPIO is low or floating, including while the Pi boots. GPIO 10
+was chosen because GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*. `clock_queue.py` does not drive
+GPIO 10 yet: that is part of the code update when the board is final.
 The module's power comes through jumper JP1 from +5V. Remove the jumper to measure the module's current, or to feed JP1 pin 2
 from a separate 5-9 V supply if the 5 V rail turns out to sit too close to the module's 5 V minimum.
 
