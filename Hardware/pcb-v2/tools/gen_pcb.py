@@ -53,8 +53,13 @@ PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; th
 PI_KEEPOUT = (33.0, 33.0, 99.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
 # the anode-switch circuit is packed as one compact block, before everything else, around this point
-CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2']
-CLUSTER_CENTRE = (78.0, 49.0)
+CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2',
+           'R1', 'TP1', 'QH1', 'RH1', 'RH2', 'RH3']      # the whole high-voltage / HV-control circuit stays together
+CLUSTER_CENTRE = (125.0, 46.0)           # ... near the HV terminal block J2, by mounting hole H3 (bottom right)
+# screw terminals (centre x, y, rotation); wire entry must face the board edge they sit on (their entry is at the footprint's top)
+TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right corner by H3
+             'J1': (105.5, 7.0, 0)}      # 5 V power: top edge, next to the smoothing capacitor C1
+RA_DY = 4.6                              # tube anode resistors lie flat below their tube; this far below the anode pin
 J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
 HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
 TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'JP1', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
@@ -230,6 +235,29 @@ def build(out_path):
         dx, dy = cx - (b[0] + b[2]) / 2.0, cy - (b[1] + b[3]) / 2.0
         fp.SetPosition(pcbnew.VECTOR2I(fp.GetPosition().x + mm(dx), fp.GetPosition().y + mm(dy)))
         placed[ref] = bbox_mm(fp)
+
+    for ref, (cx, cy, trot) in TERMINALS.items():                     # screw terminals on the bottom edge, bottom-right corner
+        fix(ref, cx, cy, rot=trot, back=True)
+        b = placed[ref]
+        fp = fps[ref]
+        dx, dy = cx - (b[0] + b[2]) / 2.0, cy - (b[1] + b[3]) / 2.0
+        fp.SetPosition(pcbnew.VECTOR2I(fp.GetPosition().x + mm(dx), fp.GetPosition().y + mm(dy)))
+        placed[ref] = bbox_mm(fp)
+        pads_front.append(placed[ref])
+
+    # tube anode resistors: lying flat under each tube, pad 2 right under the tube's anode pin, pad 1 to its left
+    for n, tx in TUBE_X.items():
+        ra = fps['RA%d' % n]
+        apad = [p for p in fps['NX%d' % n].Pads() if str(p.GetNumber()) == 'A'][0]
+        ax, ay = tomm(apad.GetX()) - ORIGIN[0], tomm(apad.GetY()) - ORIGIN[1]
+        for rot in (0, 180):
+            place(ra, 0, 0, rot, back=True)
+            q = {str(p.GetNumber()): (tomm(p.GetX()) - ORIGIN[0], tomm(p.GetY()) - ORIGIN[1]) for p in ra.Pads()}
+            if q['2'][0] > q['1'][0]:
+                break
+        place(ra, ax - q['2'][0], ay + RA_DY - q['2'][1], rot, back=True)
+        placed['RA%d' % n] = bbox_mm(ra)
+        pads_front.append(placed['RA%d' % n])
 
     tall_zones = [PI_KEEPOUT]
     obstacles = list(pads_front) + [placed[r] for r in placed if r.startswith(('J3', 'U'))]

@@ -89,6 +89,7 @@ PI_PINS = {
 
 R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'          # 0.25 W, mounted standing up (saves board area)
 R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P2.54mm_Vertical'      # 0.5 W, standing up
+R_HVH_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal'  # 0.5 W, lying flat: tube anode resistors
 C_FP = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
 TO92 = 'Package_TO_SOT_THT:TO-92_Inline'
 TO92W = 'Package_TO_SOT_THT:TO-92_Inline_Wide'      # HV transistors: 2.54 mm pin pitch so the 170 V pins can keep their clearance
@@ -379,7 +380,7 @@ def build():
             add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn, tx, ty,
                 '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
             ay = P('NX%d' % n, 'A')[1]
-            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HV_FP, {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
+            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP, {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
                 P('NX%d' % n, 'A')[0] + STUB + 3.81, ay, rot=270)
             W('ANODE_NX%d' % n, 'NX%d.A' % n, 'RA%d.2' % n)
             tubes.append('NX%d' % n)
