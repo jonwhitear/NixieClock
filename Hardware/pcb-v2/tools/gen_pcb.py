@@ -61,7 +61,7 @@ TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right 
              'J1': (105.5, 7.0, 0),      # 5 V power: top edge, next to the smoothing capacitor C1
              'C1': (91.5, 9.0, 0)}       # 1000 uF smoothing capacitor, right beside J1
 FRONT_ROW_Y = (42.6, 45.6, 48.6)         # LED resistors (R, G, B) lie flat on the FRONT, in the free band under each tube
-COPYRIGHT = '(c) Jon Whitear - jon@whitear.org'
+COPYRIGHT = '© Jon Whitear - jon@whitear.org'
 RA_DY = 4.6                              # tube anode resistors lie flat below their tube; this far below the anode pin
 J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
 HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out

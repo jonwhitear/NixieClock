@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tidy a routed board (run with KiCad's Python): widen sub-0.2 mm track stubs, shrink and thin the silkscreen
 text, hide values, and refill the GND zones with solid pad connections.   finish.py board.kicad_pcb"""
+import re
 import sys
 
 import pcbnew
@@ -17,6 +18,10 @@ for fp in b.GetFootprints():
     r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
     r.SetTextThickness(mm(0.15))
     v.SetVisible(False)
+    if re.fullmatch(r'(L[RGB]|RA)\d', fp.GetReference()):      # lying-flat resistors: the label goes inside the body outline
+        pads = list(fp.Pads())
+        r.SetPosition(pcbnew.VECTOR2I(sum(p.GetX() for p in pads) // len(pads), sum(p.GetY() for p in pads) // len(pads)))
+        r.SetTextAngleDegrees(0)
 # the tube footprint draws a silk circle round its centre hole; follow the hole (moved onto the tube axis, widened)
 for fp in b.GetFootprints():
     if not fp.GetReference().startswith('NX'):
