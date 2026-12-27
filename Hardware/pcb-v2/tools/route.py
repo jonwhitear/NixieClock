@@ -33,7 +33,63 @@ def inset_boundary(t, um):
     return t[:m.start()] + new + t[m.end():]
 
 
-def route(path, passes=40):
+def _tokens(text):
+    import re
+    return re.findall(r'\(|\)|"[^"]*"|[^\s()"]+', text)
+
+
+def _parse(tokens, i=0):
+    """Parse tokens[i] == '(' into a nested list; returns (list, next index)."""
+    out, i = [], i + 1
+    while tokens[i] != ')':
+        if tokens[i] == '(':
+            sub, i = _parse(tokens, i)
+            out.append(sub)
+        else:
+            out.append(tokens[i])
+            i += 1
+    return out, i + 1
+
+
+def _dump(node):
+    return '(' + ' '.join(_dump(n) if isinstance(n, list) else n for n in node) + ')'
+
+
+def restrict_nets(t, patterns):
+    """Keep only the nets whose name matches one of the regexes in the DSN's (network ...) section, so the router
+    only routes those. Everything else stays on the board as pads/obstacles. Returns (dsn text, nets kept)."""
+    import re
+    rx = [re.compile(p) for p in patterns]
+    keep = lambda name: any(r.fullmatch(name.strip('"')) for r in rx)
+    start = t.index('(network')
+    toks = _tokens(t[start:])
+    net_tree, used = _parse(toks, 0)
+    kept = [n for n in net_tree[1:] if n[0] == 'net' and keep(n[1])]
+    names = {n[1] for n in kept}
+    out = ['network']
+    out += kept
+    for n in net_tree[1:]:
+        if n[0] == 'class':                                   # class entries list net names: drop the removed ones
+            head = [n[1]] + [x for x in n[2:] if not isinstance(x, list) and x in names]
+            out.append(head[:1] + head[1:] + [x for x in n[2:] if isinstance(x, list)])
+        elif n[0] != 'net':
+            out.append(n)
+    # find where the original network block ends in the text
+    depth, i, q = 0, start, False
+    while True:
+        ch = t[i]
+        if ch == '"':
+            q = not q
+        elif not q:
+            depth += ch == '('
+            depth -= ch == ')'
+            if depth == 0:
+                break
+        i += 1
+    return t[:start] + _dump(out) + t[i + 1:], len(kept)
+
+
+def route(path, passes=40, only=None):
     if not (FREEROUTING and os.path.exists(FREEROUTING)):
         raise SystemExit('set FREEROUTING to the freerouting-cli binary')
     board = pcbnew.LoadBoard(path)
@@ -45,6 +101,9 @@ def route(path, passes=40):
     # (NegativeArraySizeException in DrillPageArray), so coarsen to 1 um units.
     t = open(dsn).read().replace('(resolution um 10)', '(resolution um 1)')
     t = inset_boundary(t, 500)       # keep copper 0.5 mm away from the board edge (rule: 0.3 mm)
+    if only:
+        t, n = restrict_nets(t, only)
+        print('routing only %d nets matching %s' % (n, only))
     open(dsn, 'w').write(t)
     print('DSN exported:', dsn)
     r = subprocess.run([FREEROUTING, '-de', dsn, '-do', ses, '-mp', str(passes)], capture_output=True, text=True,
@@ -89,12 +148,26 @@ def add_gnd_zones(board):
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 
 
+# named groups of nets for step-by-step routing
+GROUPS = {
+    'hv': [r'/HV', r'/ANBUS_.*', r'/QPB_.*', r'/QNC_.*', r'Net-\(NX\d-PadA\)'],
+}
+
 if __name__ == '__main__':
-    path = os.path.abspath(sys.argv[1])
-    passes = int(sys.argv[2]) if len(sys.argv) > 2 else 40
-    b = route(path, passes)
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('board')
+    ap.add_argument('--passes', type=int, default=40)
+    ap.add_argument('--group', choices=sorted(GROUPS), help='route only this group of nets (others stay as obstacles)')
+    ap.add_argument('--nets', help='comma-separated regexes of net names to route, e.g. "/HV,/ANBUS_.*"')
+    ap.add_argument('--zones', action='store_true', help='also add the GND zones when done')
+    a = ap.parse_args()
+    path = os.path.abspath(a.board)
+    only = GROUPS[a.group] if a.group else (a.nets.split(',') if a.nets else None)
+    b = route(path, a.passes, only)
     b.Save(path)
     print('routed, saved', path)
-    add_gnd_zones(b)
-    b.Save(path)
-    print('GND zones added')
+    if a.zones or not only:
+        add_gnd_zones(b)
+        b.Save(path)
+        print('GND zones added')
