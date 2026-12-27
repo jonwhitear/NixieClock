@@ -123,3 +123,9 @@ Four M3 holes (3.2 mm), centres 4 mm in from each edge of the 150 x 65 mm board:
 (4, 61), measured from the top left seen from the front. They differ from v1, so the case posts have to be moved to match.
 The bottom-left hole (4, 61) lies under the Pi Zero: fit that screw before plugging the Pi in, and do not put a post
 behind the board there.
+
+## Ground
+
+Ground is a copper plane on both layers (`route.py`), with short tracks to the pads the planes cannot reach
+(`stitch_gnd.py`). Pi header pins 25 and 30 are left unconnected because signal tracks box them in; the other six
+ground pins (6, 9, 14, 20, 34, 39) carry the Pi's return current.

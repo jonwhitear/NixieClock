@@ -78,7 +78,7 @@ DRIVER_OUT = {0: '16', 1: '15', 2: '8', 3: '9', 4: '13', 5: '14', 6: '11', 7: '1
 # left unconnected. Bit 3 is the most significant bit (the chip's input D), bit 0 the least (input A).
 PI_PINS = {
     '2': '+5V', '4': '+5V',
-    '6': 'GND', '9': 'GND', '14': 'GND', '20': 'GND', '25': 'GND', '30': 'GND', '34': 'GND', '39': 'GND',
+    '6': 'GND', '9': 'GND', '14': 'GND', '20': 'GND', '34': 'GND', '39': 'GND',
     '24': 'S_B3', '18': 'S_B2', '22': 'S_B1', '26': 'S_B0',      # GPIO 8, 24, 25, 7   (seconds)
     '38': 'M_B3', '32': 'M_B2', '36': 'M_B1', '40': 'M_B0',      # GPIO 20, 12, 16, 21 (minutes)
     '35': 'H_B3', '31': 'H_B2', '33': 'H_B1', '37': 'H_B0',      # GPIO 19, 6, 13, 26  (hours)
@@ -334,12 +334,12 @@ def build():
         '3 ENABLE (low = HV on, high = HV off), 4 HV out (~170 V)', rails='side')
     # HV enable: the module's ENABLE pin is active low. A BC337 pulls it low when GPIO 10 is high, and a 10 k pull-up
     # to the module supply keeps the HV OFF whenever the GPIO is low, floating or the Pi is not yet running.
-    add('QH1', 'Transistor_BJT', 'BC337', 'BC337', TO92, {'B': 'QHB', 'C': 'HV_EN', 'E': 'GND'}, 800, 130)
+    add('QH1', 'Transistor_BJT', 'BC337', 'BC337', TO92, {'B': 'QHB', 'C': 'HV_EN', 'E': 'GND'}, 254, 130)
     xh = BYREF['QH1']['x'] - 5.08
     add('RH2', 'Device', 'R', '10k', R_FP, {'1': 'QHB', '2': 'GND'}, xh - 3.81, 133.81)
     add('RH1', 'Device', 'R', '1k', R_FP, {'1': 'HV_ON', '2': 'QHB'}, xh - 3.81 - 11.43, 130, rot=90)
     W('QHB', 'RH1.2', 'RH2.1', 'QH1.B')
-    add('RH3', 'Device', 'R', '10k', R_FP, {'1': '+5V', '2': 'HV_EN'}, 830, 118, rot=90)
+    add('RH3', 'Device', 'R', '10k', R_FP, {'1': '+5V', '2': 'HV_EN'}, 284, 118, rot=90)
     add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HV_FP, {'1': 'HV', '2': 'GND'}, 120, 134)
     for i, (ref, net) in enumerate([('TP1', 'HV'), ('TP2', '+5V'), ('TP3', 'GND')]):
         add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm', {'1': net},

@@ -184,10 +184,10 @@ def add_gnd_zones(board):
         z.SetLayer(layer)
         z.SetNet(gnd)
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
-        z.SetMinThickness(mm(0.25))
-        z.SetLocalClearance(mm(0.3))
-        z.SetThermalReliefGap(mm(0.3))
-        z.SetThermalReliefSpokeWidth(mm(0.4))
+        z.SetMinThickness(mm(0.2))
+        z.SetLocalClearance(mm(0.2))
+        z.SetThermalReliefGap(mm(0.2))
+        z.SetThermalReliefSpokeWidth(mm(0.3))
         o = z.Outline()
         o.NewOutline()
         for x, y in [(bb.GetLeft() + inset, bb.GetTop() + inset), (bb.GetRight() - inset, bb.GetTop() + inset),
@@ -201,6 +201,8 @@ def add_gnd_zones(board):
 GROUPS = {
     'hv': [r'/HV', r'/ANBUS_.*', r'/QPB_.*', r'/QNC_.*', r'Net-\(NX\d-PadA\)'],
     'power': [r'\+5V', r'/VIN_RAW'],
+    'cathode': [r'/K[SMH]\d'],                                                       # tube cathodes, to the drivers
+    'logic': [r'/[SMH]_B\d', r'/SEL_[TU]', r'/QNB_[TU]'],                             # Pi to drivers and anode switches
     'switch': [r'/HV_EN', r'/HV_ON', r'Net-\(QH1-B\)',                              # HV module enable
                r'/LED_[RGB]', r'Net-\(LED\d-[RGB]K\)', r'Net-\(QL\d-B\)', r'/PWM_[RGB]'],    # LED backlight
 }
