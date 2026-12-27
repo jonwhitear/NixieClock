@@ -198,6 +198,9 @@ def build(out_path):
         # the library footprint's pin ring is not centred on its origin (the centre hole is ~0.5 mm off): centre the
         # RING on the tube position, and put the centre hole and the LED holes on the same axis
         nxf = fps['NX%d' % n]
+        for p in nxf.Pads():                  # unused decimal-point pin: smaller pad, so two LED tracks fit beside it
+            if str(p.GetNumber()) == 'LHDP':
+                p.SetSize(pcbnew.VECTOR2I(mm(2.0), mm(2.0)))
         ring = [tomm(p.GetX()) - ORIGIN[0] for p in nxf.Pads() if str(p.GetNumber()) != '']
         ring_cx = (min(ring) + max(ring)) / 2.0
         fix('NX%d' % n, tx - (ring_cx - tx), TUBE_Y)

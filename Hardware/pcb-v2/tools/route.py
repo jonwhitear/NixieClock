@@ -201,6 +201,8 @@ def add_gnd_zones(board):
 GROUPS = {
     'hv': [r'/HV', r'/ANBUS_.*', r'/QPB_.*', r'/QNC_.*', r'Net-\(NX\d-PadA\)'],
     'power': [r'\+5V', r'/VIN_RAW'],
+    'switch': [r'/HV_EN', r'/HV_ON', r'Net-\(QH1-B\)',                              # HV module enable
+               r'/LED_[RGB]', r'Net-\(LED\d-[RGB]K\)', r'Net-\(QL\d-B\)', r'/PWM_[RGB]'],    # LED backlight
 }
 
 if __name__ == '__main__':
