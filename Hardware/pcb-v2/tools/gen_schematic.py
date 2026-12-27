@@ -89,6 +89,7 @@ PI_PINS = {
 
 R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'          # 0.25 W, mounted standing up (saves board area)
 R_HV_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P2.54mm_Vertical'      # 0.5 W, standing up
+R_FLAT_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal'    # 0.25 W lying flat: LED resistors, on the FRONT
 R_HVH_FP = 'Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal'  # 0.5 W, lying flat: tube anode resistors
 C_FP = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
 TO92 = 'Package_TO_SOT_THT:TO-92_Inline'
@@ -300,7 +301,7 @@ def led_unit(n, lx, ly):
     xf = BYREF['LED%d' % n]['x'] - 10.16
     for col, pin, dy, val in [('R', 'RK', -10.16, '200'), ('G', 'GK', 0, '120'), ('B', 'BK', 10.16, '120')]:
         ref = 'L%s%d' % (col, n)
-        add(ref, 'Device', 'R', val + ' (TBD)', R_FP, {'1': 'LEDK_%s%d' % (col, n), '2': 'LED_' + col},
+        add(ref, 'Device', 'R', val + ' (TBD)', R_FLAT_FP, {'1': 'LEDK_%s%d' % (col, n), '2': 'LED_' + col},
             xf - 2.54 - 3.81, BYREF['LED%d' % n]['y'] + dy, rot=270)
         px, py = P('LED%d' % n, pin)
         W('LEDK_%s%d' % (col, n), 'LED%d.%s' % (n, pin), (xf, py), (xf, BYREF['LED%d' % n]['y'] + dy), '%s.1' % ref)

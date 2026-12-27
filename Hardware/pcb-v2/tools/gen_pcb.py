@@ -49,8 +49,8 @@ LED_PAD_W, LED_PAD_L = 1.07, 1.8         # four plated holes at the LED's 1.27 m
 LED_DY_UNUSED = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
 EDGE_MARGIN = 1.2
 GAP = 0.9                                # minimum gap between packed parts (bounding boxes)
-PI_HEADER_CENTRE = (66.0, 60.4)          # 2x20 socket along the bottom edge; the Pi Zero hangs behind the board
-PI_KEEPOUT = (33.0, 33.0, 99.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
+PI_HEADER_CENTRE = (34.0, 60.4)          # 2x20 socket along the bottom edge; the Pi Zero hangs behind the board
+PI_KEEPOUT = (1.0, 33.0, 67.0, 64.0)   # region the Pi Zero (65 x 30 mm) covers: only low parts allowed there
 DRIVER_Y = 9.6                           # K155ID1 sockets in the top band, above their tube pair
 # the anode-switch circuit is packed as one compact block, before everything else, around this point
 CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2', 'RG2', 'RP2', 'RD1', 'RD2',
@@ -58,7 +58,9 @@ CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2',
 CLUSTER_CENTRE = (125.0, 46.0)           # ... near the HV terminal block J2, by mounting hole H3 (bottom right)
 # screw terminals (centre x, y, rotation); wire entry must face the board edge they sit on (their entry is at the footprint's top)
 TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right corner by H3
-             'J1': (105.5, 7.0, 0)}      # 5 V power: top edge, next to the smoothing capacitor C1
+             'J1': (105.5, 7.0, 0),      # 5 V power: top edge, next to the smoothing capacitor C1
+             'C1': (91.5, 9.0, 0)}       # 1000 uF smoothing capacitor, right beside J1
+FRONT_ROW_Y = (42.6, 45.6, 48.6)         # LED resistors (R, G, B) lie flat on the FRONT, in the free band under each tube
 RA_DY = 4.6                              # tube anode resistors lie flat below their tube; this far below the anode pin
 J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
 HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
@@ -258,6 +260,17 @@ def build(out_path):
         place(ra, ax - q['2'][0], ay + RA_DY - q['2'][1], rot, back=True)
         placed['RA%d' % n] = bbox_mm(ra)
         pads_front.append(placed['RA%d' % n])
+
+    # low-profile parts on the front: the three LED resistors of each tube, lying flat under the tube
+    for n, tx in TUBE_X.items():
+        for col, yy in zip('RGB', FRONT_ROW_Y):
+            ref = 'L%s%d' % (col, n)
+            fp = fix(ref, tx, yy, rot=0, back=False)
+            b = placed[ref]
+            dx, dy = tx - (b[0] + b[2]) / 2.0, yy - (b[1] + b[3]) / 2.0
+            fp.SetPosition(pcbnew.VECTOR2I(fp.GetPosition().x + mm(dx), fp.GetPosition().y + mm(dy)))
+            placed[ref] = bbox_mm(fp)
+            pads_front.append(placed[ref])               # its holes go through the board: keep the back clear too
 
     tall_zones = [PI_KEEPOUT]
     obstacles = list(pads_front) + [placed[r] for r in placed if r.startswith(('J3', 'U'))]
