@@ -21,7 +21,7 @@ for fp in b.GetFootprints():
     if re.fullmatch(r'(L[RGB]|RA)\d', fp.GetReference()):      # lying-flat resistors: the label goes inside the body outline
         pads = list(fp.Pads())
         r.SetPosition(pcbnew.VECTOR2I(sum(p.GetX() for p in pads) // len(pads), sum(p.GetY() for p in pads) // len(pads)))
-        r.SetTextAngleDegrees(0)
+        r.SetTextAngleDegrees(90 if len(pads) == 2 and abs(pads[0].GetY() - pads[1].GetY()) > abs(pads[0].GetX() - pads[1].GetX()) else 0)
 # the tube footprint draws a silk circle round its centre hole; follow the hole (moved onto the tube axis, widened)
 for fp in b.GetFootprints():
     if not fp.GetReference().startswith('NX'):

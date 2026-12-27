@@ -57,13 +57,14 @@ CLUSTER = ['QN1', 'QP1', 'QN2', 'QP2', 'RC1', 'RE1', 'RG1', 'RP1', 'RC2', 'RE2',
            'R1', 'QH1', 'RH1', 'RH2', 'RH3']      # the whole high-voltage / HV-control circuit stays together
 CLUSTER_CENTRE = (125.0, 46.0)           # ... near the HV terminal block J2, by mounting hole H3 (bottom right)
 # screw terminals (centre x, y, rotation); wire entry must face the board edge they sit on (their entry is at the footprint's top)
-TERMINALS = {'J2': (127.0, 57.8, 180),   # HV module: bottom edge, bottom-right corner by H3
+TERMINALS = {'J2': (127.0, 59.0, 180),   # HV module: bottom edge, bottom-right corner by H3
              'J1': (105.5, 7.0, 0),      # 5 V power: top edge, next to the smoothing capacitor C1
              'C1': (91.5, 9.0, 0)}       # 1000 uF smoothing capacitor, right beside J1
-FRONT_ROW_Y = (42.6, 45.6, 48.6)         # LED resistors (R, G, B) lie flat on the FRONT, in the free band under each tube
+LED_R_DX = (-4.8, -1.6, 1.6)            # x of the R, G, B resistor columns from the tube centre
+LED_R_TOP = 39.8                        # y of their upper (LED end) pads
 COPYRIGHT = '© Jon Whitear - jon@whitear.org'
 TP1_DX = 6.0                             # TP1 sits this far beyond J2's HV terminal, along the edge
-RA_DY = 4.6                              # tube anode resistors lie flat below their tube; this far below the anode pin
+RA_DX, RA_DY = 2.0, 3.4                 # anode resistor top pad, from the tube anode pin
 J2_TARGET = (104.0, 12.0)                # HV module terminal block: next to the power terminal, at the top edge
 HV_CENTRE_UNUSED = (122.0, 51.5)                # the module plugs into J2 and floats above the board: only tall parts keep out
 TALL = {'C1', 'F1', 'D2', 'J1', 'J2', 'U1', 'U2', 'U3', 'J3'}      # not allowed under the Pi
@@ -259,30 +260,27 @@ def build(out_path):
     placed['TP1'] = bbox_mm(tp)
     pads_front.append(placed['TP1'])
 
-    # tube anode resistors: lying flat under each tube, pad 2 right under the tube's anode pin, pad 1 to its left
+    # Resistors run north-south under their tubes, the end that feeds the tube or LED at the top.
+    def upright(ref, top_pad, x, y, back):
+        """Place ref vertically with pad `top_pad` at (x, y) and its other pad below it."""
+        fp = fps[ref]
+        for rot in (90, 270):
+            place(fp, 0, 0, rot, back=back)
+            q = {str(p.GetNumber()): (tomm(p.GetX()) - ORIGIN[0], tomm(p.GetY()) - ORIGIN[1]) for p in fp.Pads()}
+            if q[top_pad][1] < q['2' if top_pad == '1' else '1'][1]:
+                break
+        place(fp, x - q[top_pad][0], y - q[top_pad][1], rot, back=back)
+        placed[ref] = bbox_mm(fp)
+        pads_front.append(placed[ref])               # holes go through the board: keep both sides clear
     for n, tx in TUBE_X.items():
-        ra = fps['RA%d' % n]
+        # LED resistors (front), in the same R, G, B order as the LED holes so the tracks fan out without crossing;
+        # pad 1 (the LED end) at the top
+        for col, dx in zip('RGB', LED_R_DX):
+            upright('L%s%d' % (col, n), '1', tx + dx, LED_R_TOP, back=False)
+        # anode resistor (back): pad 2 (the tube end) just below the tube's anode pin
         apad = [p for p in fps['NX%d' % n].Pads() if str(p.GetNumber()) == 'A'][0]
         ax, ay = tomm(apad.GetX()) - ORIGIN[0], tomm(apad.GetY()) - ORIGIN[1]
-        for rot in (0, 180):
-            place(ra, 0, 0, rot, back=True)
-            q = {str(p.GetNumber()): (tomm(p.GetX()) - ORIGIN[0], tomm(p.GetY()) - ORIGIN[1]) for p in ra.Pads()}
-            if q['2'][0] > q['1'][0]:
-                break
-        place(ra, ax - q['2'][0], ay + RA_DY - q['2'][1], rot, back=True)
-        placed['RA%d' % n] = bbox_mm(ra)
-        pads_front.append(placed['RA%d' % n])
-
-    # low-profile parts on the front: the three LED resistors of each tube, lying flat under the tube
-    for n, tx in TUBE_X.items():
-        for col, yy in zip('RGB', FRONT_ROW_Y):
-            ref = 'L%s%d' % (col, n)
-            fp = fix(ref, tx, yy, rot=0, back=False)
-            b = placed[ref]
-            dx, dy = tx - (b[0] + b[2]) / 2.0, yy - (b[1] + b[3]) / 2.0
-            fp.SetPosition(pcbnew.VECTOR2I(fp.GetPosition().x + mm(dx), fp.GetPosition().y + mm(dy)))
-            placed[ref] = bbox_mm(fp)
-            pads_front.append(placed[ref])               # its holes go through the board: keep the back clear too
+        upright('RA%d' % n, '2', ax + RA_DX, ay + RA_DY, back=True)
 
     tall_zones = [PI_KEEPOUT]
     obstacles = list(pads_front) + [placed[r] for r in placed if r.startswith(('J3', 'U'))]
