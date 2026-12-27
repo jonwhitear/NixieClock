@@ -11,6 +11,7 @@ Steps: export Specctra DSN -> freerouting -> import SES -> GND zones -> save. Th
 classes from the .kicad_pro (HV clearance etc.), so the router respects them.
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -89,7 +90,26 @@ def restrict_nets(t, patterns):
     return t[:start] + _dump(out) + t[i + 1:], len(kept)
 
 
-def route(path, passes=40, only=None, clearance_um=None, width_um=None):
+def guard_nets(board, patterns, extra):
+    """Grow every track, via and pad of the matching nets by `extra` mm on each side. Used only on the throw-away copy
+    that is exported to the router, which then stays that much further from that copper than from everything else."""
+    rx = [re.compile(p) for p in patterns]
+    hv = lambda item: any(r.fullmatch(item.GetNetname()) for r in rx)
+    grow = 2 * mm(extra)
+    for t in board.GetTracks():
+        if hv(t):
+            if t.Type() == pcbnew.PCB_VIA_T:
+                t.SetWidth(t.GetWidth(pcbnew.F_Cu) + grow)
+            else:
+                t.SetWidth(t.GetWidth() + grow)
+    for f in board.GetFootprints():
+        for p in f.Pads():
+            if hv(p):
+                size = p.GetSize()
+                p.SetSize(pcbnew.VECTOR2I(size.x + grow, size.y + grow))
+
+
+def route(path, passes=40, only=None, clearance_um=None, width_um=None, hv_guard=None, cathode_guard=None):
     if not (FREEROUTING and os.path.exists(FREEROUTING)):
         raise SystemExit('set FREEROUTING to the freerouting-cli binary')
     board = pcbnew.LoadBoard(path)
@@ -104,7 +124,14 @@ def route(path, passes=40, only=None, clearance_um=None, width_um=None):
         print('keeping %d existing tracks/vias on other nets' % len(preserved))
     work = tempfile.mkdtemp()
     dsn, ses = os.path.join(work, 'board.dsn'), os.path.join(work, 'board.ses')
-    if not pcbnew.ExportSpecctraDSN(board, dsn):
+    export = board
+    if hv_guard or cathode_guard:
+        export = pcbnew.LoadBoard(path)
+        if hv_guard:
+            guard_nets(export, GROUPS['hv'], hv_guard)
+        if cathode_guard:
+            guard_nets(export, [r'/K[SMH]\d'], cathode_guard)
+    if not pcbnew.ExportSpecctraDSN(export, dsn):
         raise SystemExit('DSN export failed')
     # KiCad writes `(resolution um 10)`; Freerouting 2.6 overflows an array on a board this size with it
     # (NegativeArraySizeException in DrillPageArray), so coarsen to 1 um units.
@@ -173,7 +200,7 @@ def add_gnd_zones(board):
 # named groups of nets for step-by-step routing
 GROUPS = {
     'hv': [r'/HV', r'/ANBUS_.*', r'/QPB_.*', r'/QNC_.*', r'Net-\(NX\d-PadA\)'],
-    'power': [r'\+5V', r'VIN_RAW'],
+    'power': [r'\+5V', r'/VIN_RAW'],
 }
 
 if __name__ == '__main__':
@@ -186,11 +213,13 @@ if __name__ == '__main__':
     ap.add_argument('--clearance', type=float, help='override every clearance in the router input, in mm (HV step: 0.95)')
     ap.add_argument('--width', type=float, help='override every track width in the router input, in mm')
     ap.add_argument('--zones', action='store_true', help='also add the GND zones when done')
+    ap.add_argument('--hv-guard', type=float, help='keep this much EXTRA distance (mm) from HV copper; not for the HV step')
+    ap.add_argument('--cathode-guard', type=float, help='keep this much EXTRA distance (mm) from cathode copper')
     a = ap.parse_args()
     path = os.path.abspath(a.board)
     only = GROUPS[a.group] if a.group else (a.nets.split(',') if a.nets else None)
     b = route(path, a.passes, only, int(a.clearance * 1000) if a.clearance else None,
-              int(a.width * 1000) if a.width else None)
+              int(a.width * 1000) if a.width else None, a.hv_guard, a.cathode_guard)
     b.Save(path)
     print('routed, saved', path)
     if a.zones or not only:

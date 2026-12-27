@@ -116,3 +116,10 @@ sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds 
 - Confirm the anode-select GPIOs (section 5) and the default-low behaviour at reset.
 - KiCad 10 installed; then re-validate the generated files with it.
 - IN-12 datasheet confirmation of the current/voltage figures.
+
+## Mounting holes
+
+Four M3 holes (3.2 mm), centres 4 mm in from each edge of the 150 x 65 mm board: (4, 4), (146, 4), (146, 61) and
+(4, 61), measured from the top left seen from the front. They differ from v1, so the case posts have to be moved to match.
+The bottom-left hole (4, 61) lies under the Pi Zero: fit that screw before plugging the Pi in, and do not put a post
+behind the board there.

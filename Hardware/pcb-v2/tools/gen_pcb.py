@@ -7,7 +7,7 @@ Run with KiCad's own Python (it provides the `pcbnew` module):
 
 What it does
   * exports the netlist from ../kicad/NixieClock.kicad_sch with kicad-cli (single source of truth),
-  * creates a 150 x 65 mm two-layer board with the four mounting holes of the v1 board,
+  * creates a 150 x 65 mm two-layer board with the four mounting holes 4 mm in from the corners,
   * puts the six tubes, their LEDs and the mounting holes on the FRONT; everything else goes on the BACK,
   * places the fixed parts (tubes at the v1 spacing, driver sockets, Pi socket) and packs the rest next to the
     parts they connect to,
@@ -41,8 +41,8 @@ ORIGIN = (40.0, 40.0)                    # where the board's top-left corner sit
 # Tube centres (mm from the board's top-left), measured from the v1 Fritzing file: pairs 22.9 mm apart, 27.9 mm between pairs.
 TUBE_Y = 27.4
 TUBE_X = {6: 12.13, 5: 34.96, 4: 62.80, 3: 85.79, 2: 113.69, 1: 136.52}      # NX6 (hours tens) ... NX1 (seconds units)
-# Mounting holes (v1 board, M3 clearance 3.2 mm).
-HOLES = [(2.73, 2.80), (146.0, 2.90), (146.0, 61.10), (2.73, 61.10)]
+# Mounting holes (M3 clearance 3.2 mm), 4 mm in from each edge so the screw heads sit on the board (v1's were uneven).
+HOLES = [(4.0, 4.0), (146.0, 4.0), (146.0, 61.0), (4.0, 61.0)]
 LED_HOLE = 5.3                           # enlarged centre hole: the 5 mm LED goes through it from the back
 LED_PAD_Y0 = 3.2                         # LED pads start this far below the tube centre (just below the hole / LED rim)
 LED_PAD_W, LED_PAD_L = 1.07, 1.8         # four plated holes at the LED's 1.27 mm leg pitch; the legs are bent over and pushed through
@@ -432,7 +432,7 @@ def write_project_rules(pro_path):
                cls('Power', clearance=0.2, track_width=0.6, via_diameter=0.9, via_drill=0.45)]
     patterns = [('HV', '/HV'), ('HV', '/ANBUS_*'), ('HV', 'Net-(NX?-PadA)'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
                 ('Cathode', '/KS*'), ('Cathode', '/KM*'), ('Cathode', '/KH*'),
-                ('Power', '+5V'), ('Power', 'GND'), ('Power', 'VIN_RAW')]
+                ('Power', '+5V'), ('Power', 'GND'), ('Power', '/VIN_RAW')]
     d['net_settings'] = {'classes': classes, 'meta': {'version': 4}, 'net_colors': None, 'netclass_assignments': None,
                          'netclass_patterns': [{'netclass': c, 'pattern': p} for c, p in patterns]}
     ds = d.setdefault('board', {}).setdefault('design_settings', {})

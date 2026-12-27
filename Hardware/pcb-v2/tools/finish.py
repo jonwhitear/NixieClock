@@ -18,6 +18,8 @@ for fp in b.GetFootprints():
     r.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
     r.SetTextThickness(mm(0.15))
     v.SetVisible(False)
+    if re.fullmatch(r'H\d', fp.GetReference()):               # mounting holes: no label (it would run off the edge)
+        r.SetVisible(False)
     if re.fullmatch(r'(L[RGB]|RA)\d', fp.GetReference()):      # lying-flat resistors: the label goes inside the body outline
         pads = list(fp.Pads())
         r.SetPosition(pcbnew.VECTOR2I(sum(p.GetX() for p in pads) // len(pads), sum(p.GetY() for p in pads) // len(pads)))
