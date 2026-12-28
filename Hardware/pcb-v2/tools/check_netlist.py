@@ -99,16 +99,21 @@ def main(sch):
     drivers, anodes, leds = code_drivers()
     check(set(drivers) == {0, 1, 2}, 'could not read 3 Driver(...) lines from clock_queue.py')
     chip_pin_for = {'A': '3', 'B': '6', 'C': '7', 'D': '4'}     # chip inputs; code's PinA is the MSB = chip D
+    # (bit3, bit2, bit1, bit0) BCM numbers per driver, chosen for routing; the code still has the v1 pins until updated
+    BOARD_DRIVERS = {0: (20, 16, 26, 21), 1: (12, 5, 6, 13), 2: (25, 24, 9, 8)}
     for idx, (drv, p) in enumerate([('U1', 'S'), ('U2', 'M'), ('U3', 'H')]):
         if idx not in drivers:
             continue
         msb_to_lsb = drivers[idx]          # (PinA, PinB, PinC, PinD) = (bit3, bit2, bit1, bit0)
+        if tuple(msb_to_lsb) != BOARD_DRIVERS[idx]:
+            notes.append('clock_queue.py Driver %d = %s but the board uses %s: update the code when the board is final'
+                         % (idx, tuple(msb_to_lsb), BOARD_DRIVERS[idx]))
         for bit, bcm in zip((3, 2, 1, 0), msb_to_lsb):
             chip_pin = chip_pin_for['DCBA'[3 - bit]]
             net = net_of(nets, drv, chip_pin)
-            exp_pin = str(BCM_TO_PIN[bcm])
+            exp_pin = str(BCM_TO_PIN[BOARD_DRIVERS[idx][3 - bit]])
             check(net == '%s_B%d' % (p, bit) and ('J3', exp_pin) in nets.get(net, ()),
-                  '%s input for bit %d should come from GPIO %d (J3 pin %s), net is %s' % (drv, bit, bcm, exp_pin, net))
+                  '%s input for bit %d should come from GPIO %d (J3 pin %s), net is %s' % (drv, bit, BOARD_DRIVERS[idx][3 - bit], exp_pin, net))
     for colour, ref in (('red', 'RB1'), ('green', 'RB2'), ('blue', 'RB3')):
         if colour in leds:
             net = net_of(nets, ref, '1')

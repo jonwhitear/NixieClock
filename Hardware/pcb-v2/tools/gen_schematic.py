@@ -79,9 +79,10 @@ DRIVER_OUT = {0: '16', 1: '15', 2: '8', 3: '9', 4: '13', 5: '14', 6: '11', 7: '1
 PI_PINS = {
     '2': '+5V', '4': '+5V',
     '6': 'GND', '9': 'GND', '14': 'GND', '20': 'GND', '25': 'GND', '30': 'GND', '34': 'GND', '39': 'GND',
-    '24': 'S_B3', '18': 'S_B2', '22': 'S_B1', '26': 'S_B0',      # GPIO 8, 24, 25, 7   (seconds)
-    '38': 'M_B3', '32': 'M_B2', '36': 'M_B1', '40': 'M_B0',      # GPIO 20, 12, 16, 21 (minutes)
-    '35': 'H_B3', '31': 'H_B2', '33': 'H_B1', '37': 'H_B0',      # GPIO 19, 6, 13, 26  (hours)
+    # driver inputs: in the same left-to-right order on the header as on the chips, so the tracks do not cross
+    '38': 'S_B3', '36': 'S_B2', '37': 'S_B1', '40': 'S_B0',      # GPIO 20, 16, 26, 21 (seconds)
+    '32': 'M_B3', '29': 'M_B2', '31': 'M_B1', '33': 'M_B0',      # GPIO 12, 5, 6, 13   (minutes)
+    '22': 'H_B3', '18': 'H_B2', '21': 'H_B1', '24': 'H_B0',      # GPIO 25, 24, 9, 8   (hours)
     '16': 'SEL_U', '12': 'SEL_T',                                # GPIO 23 (units), GPIO 18 (tens)
     '13': 'PWM_R', '11': 'PWM_G', '15': 'PWM_B',                 # GPIO 27, 17, 22
     '19': 'HV_ON',                                               # GPIO 10: high = HV module enabled
@@ -377,7 +378,7 @@ def build():
             add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn, tx, ty,
                 '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
             ay = P('NX%d' % n, 'A')[1]
-            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP, {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
+            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP.replace('P12.70mm', 'P20.32mm'), {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
                 P('NX%d' % n, 'A')[0] + STUB + 3.81, ay, rot=270)
             W('ANODE_NX%d' % n, 'NX%d.A' % n, 'RA%d.2' % n)
             tubes.append('NX%d' % n)

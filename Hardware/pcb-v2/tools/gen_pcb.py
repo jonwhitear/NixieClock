@@ -44,8 +44,8 @@ TUBE_X = {6: 12.13, 5: 34.96, 4: 62.80, 3: 85.79, 2: 113.69, 1: 136.52}      # N
 # Mounting holes (M3 clearance 3.2 mm), 4 mm in from each edge so the screw heads sit on the board (v1's were uneven).
 HOLES = [(4.0, 4.0), (146.0, 4.0), (146.0, 61.0), (4.0, 61.0)]
 LED_HOLE = 5.3                           # enlarged centre hole: the 5 mm LED goes through it from the back
-LED_HOLE_DY = -4.3                       # hole moved north (towards pin 6) to clear the nipple under the tube; limit: LED rim vs pin 6 pad
-LED_PAD_Y0 = -0.9                        # top of the LED pads from the tube centre: pad centres in line with cathodes 3 and 9
+LED_HOLE_DY = 4.3                        # hole south of the tube centre (towards LHDP), leaving room for tracks above it
+LED_PAD_Y0 = -5.4                        # top of the LED pads from the tube centre: pad centres in line with cathodes 4 and 8
 LED_PAD_W, LED_PAD_L = 1.07, 1.8         # four plated holes at the LED's 1.27 mm leg pitch; the legs are bent over and pushed through
 LED_DY_UNUSED = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
 EDGE_MARGIN = 1.2

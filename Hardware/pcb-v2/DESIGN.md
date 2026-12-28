@@ -80,9 +80,9 @@ significant, so the net names on the schematic follow the code: `S_MSB..S_LSB`.
 
 | Driver | Tubes | Code pins (MSB..LSB) |
 |--------|-------|----------------------|
-| Seconds | S units, S tens | GPIO 8, 24, 25, 7 |
-| Minutes | M units, M tens | GPIO 20, 12, 16, 21 |
-| Hours | H units, H tens | GPIO 19, 6, 13, 26 |
+| Seconds | S units, S tens | GPIO 20, 16, 26, 21 |
+| Minutes | M units, M tens | GPIO 12, 5, 6, 13 |
+| Hours | H units, H tens | GPIO 25, 24, 9, 8 |
 
 Anode select (units group, tens group): **proposed GPIO 23 (units) and GPIO 18 (tens)**, replacing 2 and 3. GPIO 2/3 have
 fixed pull-ups to 3.3 V, so they would switch the HV on at boot. GPIO 9-27 are expected to default low at reset
@@ -100,8 +100,8 @@ on one resistor split the current by their forward-voltage spread, and blue/gree
 a 0.1-0.2 V mismatch would make some tubes much brighter than others.
 
 Physical: each LED is pushed from the back through the tube's widened (5.3 mm) hole, dome to the front, and its four
-legs are bent over and soldered into four plated holes (1.27 mm pitch) in line with cathodes 3 and 9. The hole is 4.3 mm north of the
-tube centre (towards pin 6), because the nipple under the tube leaves no room for the LED at the centre.
+legs are bent over and soldered into four plated holes (1.27 mm pitch) in line with cathodes 4 and 8. The hole is 4.3 mm south of the
+tube centre (towards the LHDP pin), leaving room for tracks between hole and pads.
 
 Resistors (set once the LED is known): R = (5 - Vf) / I. For example, at 15 mA, a red LED (Vf ~ 2.0 V) needs
 about 200 ohm, and green/blue (Vf ~ 3.0-3.2 V) about 120-130 ohm. Placeholder only.
