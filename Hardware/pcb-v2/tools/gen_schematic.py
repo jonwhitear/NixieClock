@@ -81,11 +81,11 @@ PI_PINS = {
     '6': 'GND', '9': 'GND', '14': 'GND', '20': 'GND', '25': 'GND', '30': 'GND', '34': 'GND', '39': 'GND',
     # driver inputs: in the same left-to-right order on the header as on the chips, so the tracks do not cross
     '38': 'S_B3', '36': 'S_B2', '37': 'S_B1', '40': 'S_B0',      # GPIO 20, 16, 26, 21 (seconds)
-    '32': 'M_B3', '29': 'M_B2', '31': 'M_B1', '33': 'M_B0',      # GPIO 12, 5, 6, 13   (minutes)
-    '22': 'H_B3', '18': 'H_B2', '21': 'H_B1', '24': 'H_B0',      # GPIO 25, 24, 9, 8   (hours)
+    '22': 'M_B3', '18': 'M_B2', '21': 'M_B1', '24': 'M_B0',      # GPIO 25, 24, 9, 8   (minutes)
+    '7': 'H_B3', '3': 'H_B2', '5': 'H_B1', '10': 'H_B0',         # GPIO 4, 2, 3, 15    (hours)
     '16': 'SEL_U', '12': 'SEL_T',                                # GPIO 23 (units), GPIO 18 (tens)
     '13': 'PWM_R', '11': 'PWM_G', '15': 'PWM_B',                 # GPIO 27, 17, 22
-    '19': 'HV_ON',                                               # GPIO 10: high = HV module enabled
+    '35': 'HV_ON',                                               # GPIO 19: high = HV module enabled
 }
 
 R_FP = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'          # 0.25 W, mounted standing up (saves board area)

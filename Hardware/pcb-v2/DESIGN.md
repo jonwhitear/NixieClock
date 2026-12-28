@@ -32,11 +32,11 @@ the header.
 HV module (5-9 V in, 170 V out per the owner's product listing, **maximum output current not stated**) -> HV rail -> test point.
 The module is **not on the board**: it is mounted separately in the chassis and wired to a 4-way screw terminal, J2
 (1 power in, 2 GND, 3 ENABLE, 4 HV out; the HV terminal is last, with the ENABLE terminal next to GND).
-ENABLE on the module is active low (low = HV on, high = HV off). GPIO 10 (header pin 19, "HV_ON") drives it: high turns the
+ENABLE on the module is active low (low = HV on, high = HV off). GPIO 19 (header pin 35, "HV_ON") drives it: high turns the
 HV on. A BC337 (QH1, base 1 k from the GPIO and 10 k to GND) pulls ENABLE low, and a 10 k pull-up (RH3) to the module's own
-supply holds ENABLE high, so the HV stays **off** whenever the GPIO is low or floating, including while the Pi boots. GPIO 10
+supply holds ENABLE high, so the HV stays **off** whenever the GPIO is low or floating, including while the Pi boots. GPIO 19
 was chosen because GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*. `clock_queue.py` does not drive
-GPIO 10 yet: that is part of the code update when the board is final.
+GPIO 19 yet: that is part of the code update when the board is final.
 The module's power comes from the +5V rail through J2 pin 1 (no jumper). To measure the module's current, put a meter in the
 J2 pin 1 wire; to feed it from a separate 5-9 V supply instead (if the 5 V rail turns out to sit too close to the module's
 5 V minimum), wire that supply to the module and leave J2 pin 1 unconnected.
@@ -81,12 +81,16 @@ significant, so the net names on the schematic follow the code: `S_MSB..S_LSB`.
 | Driver | Tubes | Code pins (MSB..LSB) |
 |--------|-------|----------------------|
 | Seconds | S units, S tens | GPIO 20, 16, 26, 21 |
-| Minutes | M units, M tens | GPIO 12, 5, 6, 13 |
-| Hours | H units, H tens | GPIO 25, 24, 9, 8 |
+| Minutes | M units, M tens | GPIO 25, 24, 9, 8 |
+| Hours | H units, H tens | GPIO 4, 2, 3, 15 |
+
+The pins are chosen to reduce crossed tracks between the header and the chips. GPIO 2 and 3 are the I2C pins and GPIO 15
+is serial receive, so **I2C and the serial console must be disabled** on the Pi. GPIO 2-4 are high at boot, which is harmless
+on a driver input because both anode groups are off then.
 
 Anode select (units group, tens group): **proposed GPIO 23 (units) and GPIO 18 (tens)**, replacing 2 and 3. GPIO 2/3 have
 fixed pull-ups to 3.3 V, so they would switch the HV on at boot. GPIO 9-27 are expected to default low at reset
-*(BCM283x documentation; verify)*, and 23 and 18 are free: they avoid the I2C/SPI/UART pins and the pins already used above.
+*(BCM283x documentation; verify)*, and 23 and 18 are free: they avoid the pins already used above.
 The code change is the two anode-pin constants in `clock_queue.py` (`MyAnodePin`), made when the board is final.
 
 ## 6. LED backlight

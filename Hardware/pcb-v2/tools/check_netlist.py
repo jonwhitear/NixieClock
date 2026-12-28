@@ -100,7 +100,7 @@ def main(sch):
     check(set(drivers) == {0, 1, 2}, 'could not read 3 Driver(...) lines from clock_queue.py')
     chip_pin_for = {'A': '3', 'B': '6', 'C': '7', 'D': '4'}     # chip inputs; code's PinA is the MSB = chip D
     # (bit3, bit2, bit1, bit0) BCM numbers per driver, chosen for routing; the code still has the v1 pins until updated
-    BOARD_DRIVERS = {0: (20, 16, 26, 21), 1: (12, 5, 6, 13), 2: (25, 24, 9, 8)}
+    BOARD_DRIVERS = {0: (20, 16, 26, 21), 1: (25, 24, 9, 8), 2: (4, 2, 3, 15)}
     for idx, (drv, p) in enumerate([('U1', 'S'), ('U2', 'M'), ('U3', 'H')]):
         if idx not in drivers:
             continue
@@ -147,7 +147,7 @@ def main(sch):
     check(('J2', '4') in nets['HV'] and ('J2', '2') in nets['GND'] and ('J2', '3') in nets['HV_EN'], 'HV module terminal block')
     check(('J2', '1') in nets['+5V'] and ('RH3', '1') in nets['+5V'], 'HV module is powered straight from +5V (J2 pin 1); ENABLE pull-up to +5V')
     check(nets['HV_EN'] == {('J2', '3'), ('QH1', '1'), ('RH3', '2')} and ('QH1', '3') in nets['GND'], 'HV enable: transistor collector -> ENABLE, pull-up to HVIN')
-    check(('J3', str(BCM_TO_PIN[10])) in nets['HV_ON'] and ('RH1', '1') in nets['HV_ON'], 'HV enable comes from GPIO 10')
+    check(('J3', str(BCM_TO_PIN[19])) in nets['HV_ON'] and ('RH1', '1') in nets['HV_ON'], 'HV enable comes from GPIO 19')
     check(nets[net_of(nets, 'QH1', '2')] == {('RH1', '2'), ('RH2', '1'), ('QH1', '2')}, 'HV enable transistor base')
     check(nets['VIN_RAW'] == {('J1', '1'), ('F1', '1')}, 'input: jack tip -> PTC only: %s' % sorted(nets['VIN_RAW']))
     check(('F1', '2') in nets['+5V'] and ('D2', '1') in nets['+5V'] and ('D2', '2') in nets['GND']
