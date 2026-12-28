@@ -340,7 +340,7 @@ def build():
     add('RH1', 'Device', 'R', '1k', R_FP, {'1': 'HV_ON', '2': 'QHB'}, xh - 3.81 - 11.43, 130, rot=90)
     W('QHB', 'RH1.2', 'RH2.1', 'QH1.B')
     add('RH3', 'Device', 'R', '10k', R_FP, {'1': '+5V', '2': 'HV_EN'}, 284, 118, rot=90)
-    add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HV_FP, {'1': 'HV', '2': 'GND'}, 120, 134)
+    add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HVH_FP, {'1': 'HV', '2': 'GND'}, 120, 134)
     for i, (ref, net) in enumerate([('TP1', 'HV'), ('TP2', '+5V'), ('TP3', 'GND')]):
         add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm', {'1': net},
             150 + 20 * i, 126)
