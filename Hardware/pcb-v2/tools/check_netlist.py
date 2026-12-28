@@ -128,10 +128,11 @@ def main(sch):
             led_k = net_of(nets, 'LED%d' % n, {'R': '1', 'G': '3', 'B': '4'}[col])
             check(led_k is not None and nets[led_k] == {('LED%d' % n, {'R': '1', 'G': '3', 'B': '4'}[col]), ('L%s%d' % (col, n), '1')},
                   'LED%d %s cathode net' % (n, col))
-            check(net_of(nets, 'L%s%d' % (col, n), '2') == 'LED_' + col, 'L%s%d to bus' % (col, n))
         check(net_of(nets, 'LED%d' % n, '2') == '+5V', 'LED%d anode' % n)
     for i, col in enumerate('RGB', 1):
-        check(net_of(nets, 'QL%d' % i, '1') == 'LED_' + col and net_of(nets, 'QL%d' % i, '3') == 'GND', 'QL%d wiring' % i)
+        bus = net_of(nets, 'QL%d' % i, '1')       # the colour bus has no label: check what is on it, not its name
+        want_bus = {('QL%d' % i, '1')} | {('L%s%d' % (col, n), '2') for n in range(1, 7)}
+        check(bus is not None and nets[bus] == want_bus and net_of(nets, 'QL%d' % i, '3') == 'GND', 'QL%d wiring' % i)
 
     # 6. rails
     check(('J3', '2') in nets['+5V'] and ('J3', '4') in nets['+5V'], 'Pi 5 V pins 2 and 4 must be on +5V')

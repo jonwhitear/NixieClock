@@ -204,7 +204,7 @@ GROUPS = {
     'cathode': [r'/K[SMH]\d'],                                                       # tube cathodes, to the drivers
     'logic': [r'/[SMH]_B\d', r'/SEL_[TU]', r'/QNB_[TU]'],                             # Pi to drivers and anode switches
     'switch': [r'/HV_EN', r'/HV_ON', r'Net-\(QH1-B\)',                              # HV module enable
-               r'/LED_[RGB]', r'Net-\(LED\d-[RGB]K\)', r'Net-\(QL\d-B\)', r'/PWM_[RGB]'],    # LED backlight
+               r'Net-\(QL\d-C\)', r'Net-\(LED\d-[RGB]K\)', r'Net-\(QL\d-B\)', r'/PWM_[RGB]'],    # LED backlight
 }
 
 if __name__ == '__main__':

@@ -44,7 +44,8 @@ TUBE_X = {6: 12.13, 5: 34.96, 4: 62.80, 3: 85.79, 2: 113.69, 1: 136.52}      # N
 # Mounting holes (M3 clearance 3.2 mm), 4 mm in from each edge so the screw heads sit on the board (v1's were uneven).
 HOLES = [(4.0, 4.0), (146.0, 4.0), (146.0, 61.0), (4.0, 61.0)]
 LED_HOLE = 5.3                           # enlarged centre hole: the 5 mm LED goes through it from the back
-LED_PAD_Y0 = 3.2                         # LED pads start this far below the tube centre (just below the hole / LED rim)
+LED_HOLE_DY = -4.3                       # hole moved north (towards pin 6) to clear the nipple under the tube; limit: LED rim vs pin 6 pad
+LED_PAD_Y0 = -0.9                        # top of the LED pads from the tube centre: pad centres in line with cathodes 3 and 9
 LED_PAD_W, LED_PAD_L = 1.07, 1.8         # four plated holes at the LED's 1.27 mm leg pitch; the legs are bent over and pushed through
 LED_DY_UNUSED = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
 EDGE_MARGIN = 1.2
@@ -194,7 +195,7 @@ def build(out_path):
         fix('NX%d' % n, tx, TUBE_Y)
         pads_front.append((tx - 10.5, TUBE_Y - 10.5, tx + 10.5, TUBE_Y + 10.5))
         # the 5 mm LED is pushed through the tube's centre hole from the back (dome to the front, rim on the back)
-        # and its four legs are bent over and pushed back through four plated holes just below the hole
+        # and its four legs are bent over and pushed back through four plated holes south of the hole
         # the library footprint's pin ring is not centred on its origin (the centre hole is ~0.5 mm off): centre the
         # RING on the tube position, and put the centre hole and the LED holes on the same axis
         nxf = fps['NX%d' % n]
@@ -208,11 +209,11 @@ def build(out_path):
             if str(p.GetNumber()) == '':
                 p.SetDrillSize(pcbnew.VECTOR2I(mm(LED_HOLE), mm(LED_HOLE)))
                 p.SetSize(pcbnew.VECTOR2I(mm(LED_HOLE), mm(LED_HOLE)))
-                p.SetPosition(V(tx, TUBE_Y))
+                p.SetPosition(V(tx, TUBE_Y + LED_HOLE_DY))
         led = fps['LED%d' % n]
         # The LED is a back-side part: its footprint is on B.Cu. Check (printed below) that pad 1 is the LEFT pad, as seen from
         # the front: the dome faces the front, so a mirrored order would cross the red/green/blue legs. The origin is
-        # chosen so its row of four through-holes sits centred under the tube, just below the widened centre hole.
+        # chosen so its row of four through-holes sits centred on the tube, south of the widened hole.
         place(led, 0, 0, 0, back=True)
         xs = [tomm(p.GetX()) - ORIGIN[0] for p in led.Pads()]
         ys = [tomm(p.GetY()) - ORIGIN[1] for p in led.Pads()]
@@ -225,7 +226,7 @@ def build(out_path):
         px = {str(p.GetNumber()): p.GetX() for p in led.Pads()}
         assert px['1'] < px['2'] < px['3'] < px['4'], 'LED%d pad order is mirrored' % n
         # keep parts off the back of the LED rim (dia ~5.8 mm) and off its pads
-        placed['LED%d' % n] = (tx - 3.4, TUBE_Y - 3.4, tx + 3.4, TUBE_Y + LED_PAD_Y0 + LED_PAD_L + 0.4)
+        placed['LED%d' % n] = (tx - 3.4, TUBE_Y + LED_HOLE_DY - 3.4, tx + 3.4, TUBE_Y + LED_PAD_Y0 + LED_PAD_L + 0.4)
         pads_front.append(placed['LED%d' % n])
     for i, (hx, hy) in enumerate(HOLES):
         fix('H%d' % (i + 1), hx, hy)

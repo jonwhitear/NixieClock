@@ -99,8 +99,9 @@ Decision: keep one series resistor per colour **per LED** (18 in total) rather t
 on one resistor split the current by their forward-voltage spread, and blue/green have only ~1.8 V of headroom on 5 V, so
 a 0.1-0.2 V mismatch would make some tubes much brighter than others.
 
-Physical: each LED is pushed from the back through the tube's widened (5.3 mm) centre hole, dome to the front, and its four
-legs are bent over and soldered into four plated holes (1.27 mm pitch) just below that hole.
+Physical: each LED is pushed from the back through the tube's widened (5.3 mm) hole, dome to the front, and its four
+legs are bent over and soldered into four plated holes (1.27 mm pitch) in line with cathodes 3 and 9. The hole is 4.3 mm north of the
+tube centre (towards pin 6), because the nipple under the tube leaves no room for the LED at the centre.
 
 Resistors (set once the LED is known): R = (5 - Vf) / I. For example, at 15 mA, a red LED (Vf ~ 2.0 V) needs
 about 200 ohm, and green/blue (Vf ~ 3.0-3.2 V) about 120-130 ohm. Placeholder only.
