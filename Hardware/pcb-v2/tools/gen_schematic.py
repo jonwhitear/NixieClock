@@ -404,8 +404,8 @@ def build():
         add('QL%d' % (i + 1), 'Transistor_BJT', 'BC337', 'BC337', TO92,
             {'B': 'QLB_' + col, 'C': 'LED_' + col, 'E': 'GND'}, qx, qy)
         xb = BYREF['QL%d' % (i + 1)]['x'] - 5.08
-        add('RL%d' % (i + 1), 'Device', 'R', '10k', R_FP, {'1': 'QLB_' + col, '2': 'GND'}, xb - 3.81, qy + 3.81)
-        add('RB%d' % (i + 1), 'Device', 'R', '1k', R_FP, {'1': 'PWM_' + col, '2': 'QLB_' + col}, xb - 3.81 - 11.43, qy, rot=90)
+        add('RL%d' % (i + 1), 'Device', 'R', '10k', R_FLAT_FP, {'1': 'QLB_' + col, '2': 'GND'}, xb - 3.81, qy + 3.81)
+        add('RB%d' % (i + 1), 'Device', 'R', '1k', R_FLAT_FP, {'1': 'PWM_' + col, '2': 'QLB_' + col}, xb - 3.81 - 11.43, qy, rot=90)
         W('QLB_' + col, 'RB%d.2' % (i + 1), 'RL%d.1' % (i + 1), 'QL%d.B' % (i + 1))
 
     # ---- mounting holes
