@@ -271,21 +271,21 @@ def finish_pins():
 def anode_switch(i, name, sel, ax, ay):
     """High-voltage anode switch for one tube group: NPN level shifter driving a PNP high-side switch."""
     n = str(i)
-    rg = add('RG' + n, 'Device', 'R', '3.3k', R_FP, {'1': sel, '2': 'QNB_' + name}, ax, ay, rot=90)
+    rg = add('RG' + n, 'Device', 'R', '3.3k', R_FLAT_FP, {'1': sel, '2': 'QNB_' + name}, ax, ay, rot=90)
     xj = P('RG' + n, '2')[0] + 5.08
     qx = xj + 10.16
-    add('RP' + n, 'Device', 'R', '47k', R_FP, {'1': 'QNB_' + name, '2': 'GND'}, xj, ay + 3.81)
+    add('RP' + n, 'Device', 'R', '47k', R_FLAT_FP, {'1': 'QNB_' + name, '2': 'GND'}, xj, ay + 3.81)
     add('QN' + n, 'Transistor_BJT', 'MPSA42', 'MPSA42', TO92W,
         {'B': 'QNB_' + name, 'E': 'GND', 'C': 'QNC_' + name}, qx, ay, 'High-voltage NPN level shifter (300 V)')
     yrc = ay - 17.78
     cx = qx + 16.51
-    add('RC' + n, 'Device', 'R', '470k', R_FP, {'1': 'QNC_' + name, '2': 'QPB_' + name}, cx, yrc, rot=90)
+    add('RC' + n, 'Device', 'R', '470k', R_FLAT_FP, {'1': 'QNC_' + name, '2': 'QPB_' + name}, cx, yrc, rot=90)
     x2 = P('RC' + n, '2')[0]
     px = x2 + 5.08
     add('QP' + n, 'Transistor_BJT', 'MPSA92', 'MPSA92', TO92W,
         {'B': 'QPB_' + name, 'E': 'HV', 'C': 'ANBUS_' + name}, px, ay, 'High-voltage PNP high-side anode switch (300 V)', mirror=True)
-    add('RE' + n, 'Device', 'R', '100k', R_FP, {'1': 'QPB_' + name, '2': 'HV'}, x2 - 7.62, ay - 3.81, rot=180, tside='left')
-    add('RD' + n, 'Device', 'R', '1M 0.5W (pull-down)', R_HV_FP, {'1': 'ANBUS_' + name, '2': 'GND'},
+    add('RE' + n, 'Device', 'R', '100k', R_FLAT_FP, {'1': 'QPB_' + name, '2': 'HV'}, x2 - 7.62, ay - 3.81, rot=180, tside='left')
+    add('RD' + n, 'Device', 'R', '1M 0.5W (pull-down)', R_HVH_FP, {'1': 'ANBUS_' + name, '2': 'GND'},
         px + 2.54, ay + 5.08 + 3.81 + 2.54)
     W('QNB_' + name, 'RG%d.2' % i, 'RP%d.1' % i, 'QN%d.B' % i, label=(P('RG%d' % i, '2')[0] + 0.5, P('RG%d' % i, '2')[1], 0))
     W('QNC_' + name, 'QN%d.C' % i, 'v', 'RC%d.1' % i, label=True)
@@ -337,10 +337,10 @@ def build():
     # to the module supply keeps the HV OFF whenever the GPIO is low, floating or the Pi is not yet running.
     add('QH1', 'Transistor_BJT', 'BC337', 'BC337', TO92, {'B': 'QHB', 'C': 'HV_EN', 'E': 'GND'}, 254, 130)
     xh = BYREF['QH1']['x'] - 5.08
-    add('RH2', 'Device', 'R', '10k', R_FP, {'1': 'QHB', '2': 'GND'}, xh - 3.81, 133.81)
-    add('RH1', 'Device', 'R', '1k', R_FP, {'1': 'HV_ON', '2': 'QHB'}, xh - 3.81 - 11.43, 130, rot=90)
+    add('RH2', 'Device', 'R', '10k', R_FLAT_FP, {'1': 'QHB', '2': 'GND'}, xh - 3.81, 133.81)
+    add('RH1', 'Device', 'R', '1k', R_FLAT_FP, {'1': 'HV_ON', '2': 'QHB'}, xh - 3.81 - 11.43, 130, rot=90)
     W('QHB', 'RH1.2', 'RH2.1', 'QH1.B')
-    add('RH3', 'Device', 'R', '10k', R_FP, {'1': '+5V', '2': 'HV_EN'}, 284, 118, rot=90)
+    add('RH3', 'Device', 'R', '10k', R_FLAT_FP, {'1': '+5V', '2': 'HV_EN'}, 284, 118, rot=90)
     add('R1', 'Device', 'R', '220k 0.5W (bleeder)', R_HVH_FP, {'1': 'HV', '2': 'GND'}, 120, 134)
     for i, (ref, net) in enumerate([('TP1', 'HV'), ('TP2', '+5V'), ('TP3', 'GND')]):
         add(ref, 'Connector', 'TestPoint', net, 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm', {'1': net},
@@ -378,7 +378,7 @@ def build():
             add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn, tx, ty,
                 '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
             ay = P('NX%d' % n, 'A')[1]
-            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP.replace('P12.70mm', 'P20.32mm'), {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
+            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP.replace('P12.70mm', 'P15.24mm'), {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
                 P('NX%d' % n, 'A')[0] + STUB + 3.81, ay, rot=270)
             W('ANODE_NX%d' % n, 'NX%d.A' % n, 'RA%d.2' % n)
             tubes.append('NX%d' % n)
