@@ -38,6 +38,12 @@ The overlay matters: without it SPI also claims GPIO 7, 8 and 9, and GPIO 8 and 
 GPIO 2 and 3 are the I2C pins and GPIO 14/15 the serial port, so **disable I2C and the serial console** (`raspi-config`).
 Python needs `spidev` as well as `RPi.GPIO` and Flask.
 
+## Startup sweep
+
+On boot, before the threads and the web/MQTT interfaces start, every tube is stepped through 0-9 (0.5 s per
+digit, 5 s total). This is intentional: it is a lamp test, and it exercises every digit on every tube. The
+side effect is that the clock shows no time, and accepts no HTTP/MQTT commands, for those first ~5 seconds.
+
 ## Display multiplexing
 
 `displayDigits(d1..d6, on_delay, off_delay)` takes the digits left to right (HH MM SS) and does one frame:
@@ -52,8 +58,8 @@ It is called in a tight loop, so brightness is set by the duty of `on_delay` vs 
 
 | Thread | Job |
 |--------|-----|
-| main | startup digit sweep 0-9, starts the threads below, then runs the Flask API (blocking) |
-| `varThread` | every 0.1 s: reads the clock into the global digit variables, and **drains `CommandQueue`** (the only place state is changed by API commands) |
+| main | startup digit sweep 0-9, starts the threads below, then runs the Flask API (blocking, built by `create_app()`) |
+| `varThread` | every 0.1 s: reads the clock into the global digit variables, and **drains `CommandQueue`** via `applyCommand()` (the only place state is changed by API commands) |
 | `displayThread` | loops forever on `displayDigits`; during `second == 30` runs a 1 s random-digit "anti-poisoning" effect |
 | `backlightThread` | once a second sends the global brightness values to all six LEDs |
 
@@ -63,27 +69,54 @@ puts a `(type, key, value)` tuple on `CommandQueue` (max 10 items); `varThread` 
 Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('dutycycle', colour, 0-100)`, `('delay', 'on'|'off', float)`.
 
 Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight forced to 0, duty-cycle
-commands ignored until back in `normal`). Switching back to `normal` does **not** restore the previous
-backlight colour.
+commands ignored until back in `normal`). Switching back to `normal` restores the previous backlight colour.
+
+## MQTT
+
+Optional, enabled by `NIXIE_MQTT_HOST`. `nixie_mqtt.MqttBridge` runs paho's own network thread: it turns incoming
+`.../set` messages into `submitCommand()` calls (same validation and the same `CommandQueue` as the HTTP API)
+and `varThread` calls `publishState()` after each applied command. See [MQTT.md](MQTT.md).
+
+## Persisted state
+
+After every command `varThread` applies, the settings are written to a JSON file, and `loadState()` reads it
+at startup (before the digit sweep), so a reboot or power cut keeps your colour, brightness and mode.
+
+- File: `nixieclock_state.json` next to `clock_queue.py` (git-ignored); override with `NIXIE_STATE_FILE`.
+  The service runs as root, so that directory must be writable by it.
+- Contents: `mode`, `red`, `green`, `blue` (the normal-mode colours, even when saved in `lowpower`),
+  `on_delay`, `off_delay`.
+- Writes are atomic (temp file, `fsync`, rename) so a power cut mid-write can't corrupt it. A failed write
+  is logged and ignored; it never stops the clock.
+- On load every value is range-checked; a missing, unreadable or invalid file/value falls back to the default
+  (the three colours are taken all-or-nothing). Delete the file to reset to defaults.
+- Writes happen only when a command is applied (a few per user action), so SD-card wear is negligible.
 
 ## Time
 
 `datetime.datetime.now()` is local system time; set the Pi's timezone with `raspi-config`.
 
-## Known issues (found while documenting; not fixed)
+## Known issues
 
-1. `exitflag` is assigned in `main()` without `global`, so Ctrl-C never actually stops the threads
-   (`join()` hangs or the threads keep running).
-2. `/mode` and `/delay`: on error paths `abort()` is raised **while holding `lock`** (and in `putmode` the
-   release comes after the `abort`), so a full queue leaves the lock held forever and wedges `varThread`.
-   Same for `putdutycycle` with a full queue.
-3. `/delay/<type>/<float:delay>` only matches values containing a decimal point (`0.01`, not `1`), and has
-   no range check, so a large `off_delay` can freeze the display.
-4. Full-queue and bad-input errors return 404 (queue full should be 503/429; bad type is 400/404).
-5. `varThread` holds `lock` for the whole loop body including `print`s; the lock is also used by Flask threads.
-6. `randomiser()` re-triggers for every frame while `second == 30` (harmless, it just repeats).
-7. `tenshours` etc. are floats (`/` division); works because BCD compares `1.0 == 1`, but use `//`.
-8. State is lost on restart (no persisted colour/brightness); startup does a 5 s digit sweep.
-9. The API is unauthenticated and bound to `0.0.0.0`.
+Fixed (see git history; covered by `tests/test_clock_queue.py` where it can be tested off the Pi):
+
+1. Ctrl-C did not stop the threads (`exitflag` was a local in `main()`). Now a `threading.Event`
+   (`exit_event`); `main()` always sets it, joins the threads and cleans up GPIO.
+2. A full command queue left `lock` held forever and wedged `varThread`. The lock is gone: `queue.Queue` is
+   already thread safe and the API uses `put_nowait`.
+3. `/delay` only matched values with a decimal point and had no range check. It now accepts `0` or `0.002`
+   and rejects out-of-range or non-numeric values with 400 (on: 0.001-0.05 s, off: 0-0.1 s).
+4. Error codes: bad input is 400 (including an invalid mode, which used to return a 500); a full queue is 503.
+5. `varThread` held a lock (and printed) for its whole loop body; no lock now.
+6. The random-digit effect now runs once per minute at :30 instead of re-triggering on stale time.
+7. Digits are ints (`//`) rather than floats.
+11. Leaving `lowpower` now restores the previous backlight colour instead of leaving it off.
+12. Settings are remembered across restarts (see *Persisted state*).
+13. The API host/port can be set with `NIXIE_HOST` / `NIXIE_PORT` (defaults `0.0.0.0` / `5000`).
+
+Still open:
+
+9. The API is unauthenticated. Mitigation only: bind to localhost or put it behind a firewall/reverse proxy.
+   It also uses Flask's development server.
 10. The scripts in `tools/` use the v1 pin numbers, and `rotary_led.py` drives GPIO 19, the v2 high voltage enable. Don't
     run them on a v2 clock.

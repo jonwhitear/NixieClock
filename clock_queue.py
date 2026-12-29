@@ -2,7 +2,7 @@
 
 # Nixie Clock
 #
-# For the PCB v2 hardware (Hardware/pcb-v2). The v1 board needs the older version of this file.
+# For the PCB v2 hardware (Hardware/pcb-v2). The v1 board needs the version at commit a0051be.
 #
 # The backlight LEDs are driven over SPI. /boot/firmware/config.txt needs
 #     dtparam=spi=on
@@ -13,6 +13,8 @@ import RPi.GPIO as GPIO
 import spidev
 import time
 import datetime
+import json
+import os
 import sys
 import subprocess
 import random
@@ -26,8 +28,29 @@ except ImportError:
 
 from flask import Flask, jsonify, abort
 
-lock = threading.Lock()
+VERSION = "Python Nixie Clock, version 261229.1"
+
+# Commands from the web API are put on this queue and applied by varThread.
+# queue.Queue is thread safe, so no extra lock is needed.
 CommandQueue = queue.Queue(10)
+
+# Optional MQTT bridge (see nixie_mqtt.py, docs/MQTT.md); None when disabled.
+mqtt_bridge = None
+
+# Set to ask all worker threads to stop.
+exit_event = threading.Event()
+
+# Runtime settings are saved here after every applied command and reloaded at
+# startup, so a reboot or power cut doesn't reset the clock. Override with
+# NIXIE_STATE_FILE. The default sits next to this script (git-ignored).
+STATE_FILE = os.environ.get('NIXIE_STATE_FILE',
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nixieclock_state.json'))
+
+# Allowed range for the tube timing commands, in seconds. on_delay must be
+# > 0 (randomiser divides by on_delay + off_delay and a tube that is never on
+# is pointless); off_delay is capped so a typo can't freeze the display.
+ON_DELAY_RANGE = (0.001, 0.05)
+OFF_DELAY_RANGE = (0.0, 0.1)
 
 # Backlight: six addressable RGB LEDs (APA106 / PL9823) in one chain on GPIO 10 (SPI MOSI).
 LED_COUNT = 6
@@ -56,8 +79,8 @@ microseconds = 0
 on_delay = 0.01
 off_delay = 0
 
-exitflag = 0
 mode = 'normal'
+saved_dutycycles = (50, 50, 50)   # restored when leaving lowpower
 
 class Driver:
    #Common base class for driver chips
@@ -167,6 +190,120 @@ def randomiser(duration,on_delay,off_delay):
         for y in range (0, innerloops):
             displayDigits(d1,d2,d3,d4,d5,d6,on_delay,off_delay)
 
+def getState():
+    #Snapshot of the persisted settings. In lowpower the live backlight is 0,
+    #so the colours to remember are the ones saved on entering it.
+    if mode == 'lowpower':
+        r, g, b = saved_dutycycles
+    else:
+        r, g, b = red_dutycycle, green_dutycycle, blue_dutycycle
+    return {'mode': mode, 'red': r, 'green': g, 'blue': b,
+            'on_delay': on_delay, 'off_delay': off_delay}
+
+def saveState(path=None):
+    #Write settings atomically (temp file + rename) so a power cut mid-write
+    #can't leave a corrupt file. Never raises: a failed save must not stop the clock.
+    path = path or STATE_FILE
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w') as f:
+            json.dump(getState(), f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.rename(tmp, path)   # atomic on POSIX
+    except (IOError, OSError) as e:
+        print("Could not save state to", path, ":", e)
+
+def loadState(path=None):
+    #Restore saved settings. Anything missing or invalid is skipped, so a
+    #damaged or hand-edited file just falls back to the defaults.
+    global red_dutycycle, green_dutycycle, blue_dutycycle
+    global on_delay, off_delay, mode, saved_dutycycles
+    path = path or STATE_FILE
+    try:
+        with open(path) as f:
+            state = json.load(f)
+        if not isinstance(state, dict):
+            raise ValueError("not a JSON object")
+    except IOError:
+        print("No saved state at", path, "- using defaults")
+        return False
+    except ValueError as e:
+        print("Ignoring unreadable state file", path, ":", e)
+        return False
+
+    def number(key, low, high):
+        v = state.get(key)
+        # bool is an int subclass; nan fails the range test
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and low <= v <= high:
+            return v
+        return None
+
+    colours = [number(k, 0, 100) for k in ('red', 'green', 'blue')]
+    if None not in colours:
+        saved_dutycycles = tuple(colours)
+        red_dutycycle, green_dutycycle, blue_dutycycle = colours
+    on = number('on_delay', *ON_DELAY_RANGE)
+    off = number('off_delay', *OFF_DELAY_RANGE)
+    if on is not None:
+        on_delay = on
+    if off is not None:
+        off_delay = off
+    if state.get('mode') == 'lowpower':
+        mode = 'lowpower'
+        red_dutycycle = green_dutycycle = blue_dutycycle = 0
+    print("Restored state from", path, ":", getState())
+    return True
+
+def applyCommand(cmd):
+    #Apply one (type, key, value) command taken from CommandQueue.
+    global red_dutycycle, blue_dutycycle, green_dutycycle
+    global on_delay, off_delay, mode, saved_dutycycles
+
+    type, key, value = cmd
+
+    if type == 'mode':
+        print("Setting mode to ", key)
+        if key == 'lowpower' and mode != 'lowpower':
+            mode = key
+            saved_dutycycles = (red_dutycycle, green_dutycycle, blue_dutycycle)
+            red_dutycycle = 0
+            blue_dutycycle = 0
+            green_dutycycle = 0
+            off_delay = 0.005
+            on_delay = 0.005
+        elif key == 'normal' and mode != 'normal':
+            mode = key
+            red_dutycycle, green_dutycycle, blue_dutycycle = saved_dutycycles
+            off_delay = 0
+            on_delay = 0.01
+
+    elif type == 'dutycycle' and mode == 'lowpower':
+        print("Ignoring dutycycle setting, as mode is lowpower")
+
+    elif type == 'dutycycle':
+        print("Setting", key, "duty cycle/s to ", value)
+        if key == 'red':
+            red_dutycycle = value
+        elif key == 'blue':
+            blue_dutycycle = value
+        elif key == 'green':
+            green_dutycycle = value
+        else: #all
+            red_dutycycle = value
+            blue_dutycycle = value
+            green_dutycycle = value
+
+    elif type == 'delay':
+        print("Setting", key, "delay to ", value)
+        if key == 'on':
+            on_delay = value
+        else: #off
+            off_delay = value
+
+    else: # something strange
+        print("Unrecognised command")
+
 class varThread (threading.Thread):
     def __init__(self):
         threading.Thread.__init__(self)
@@ -180,75 +317,31 @@ class varThread (threading.Thread):
         global seconds
         global tensseconds
         global microseconds
-        
-        global red_dutycycle
-        global blue_dutycycle
-        global green_dutycycle
-        
-        global on_delay
-        global off_delay
-        global mode
-        # Repeatedly get the current time of day and set vars.
-        # (the time retrieved will be in UTC; you'll want to adjust for your
-        # time zone)
-        while not exitflag:
+
+        # Repeatedly get the current local time of day and set vars
+        # (set the Pi's timezone with raspi-config).
+        while not exit_event.is_set():
             t_now = datetime.datetime.now()
-            #set vars
+            #set vars (integer maths, so the digits are ints not floats)
             hours = t_now.hour % 10
-            tenshours = (t_now.hour - hours) / 10
+            tenshours = t_now.hour // 10
             minutes = t_now.minute % 10
-            tensminutes = (t_now.minute - minutes ) /10
+            tensminutes = t_now.minute // 10
             seconds = t_now.second % 10
-            tensseconds = (t_now.second - seconds ) /10
+            tensseconds = t_now.second // 10
             microseconds = t_now.microsecond
 
-            lock.acquire()
-            if not CommandQueue.empty():
-                print ("Getting type, key, value from command queue")
-                type, key, value = CommandQueue.get()
+            try:
+                cmd = CommandQueue.get_nowait()
+            except queue.Empty:
+                cmd = None
+            if cmd is not None:
+                print("Got command from queue: ", cmd)
+                applyCommand(cmd)
+                saveState()
+                publishState()
 
-                if type == 'mode':
-                    print ("Setting mode to ", key)
-                    if key == 'lowpower':
-                        mode = key
-                        red_dutycycle = 0
-                        blue_dutycycle = 0
-                        green_dutycycle = 0
-                        off_delay = 0.005
-                        on_delay = 0.005
-                    elif key == 'normal':
-                        mode = key
-                        off_delay = 0
-                        on_delay = 0.01
-
-                elif (type == 'dutycycle') and (mode == 'lowpower'):
-                    print ("Ignoring dutycycle setting, as mode is lowpower")
-                                    
-                elif (type == 'dutycycle') and (mode == 'normal'):
-                    print ("Setting", key, "duty cycle/s to ", value)
-                    if key == 'red':
-                        red_dutycycle = value
-                    elif key == 'blue':
-                        blue_dutycycle = value
-                    elif key == 'green':
-                        green_dutycycle = value
-                    else: #all
-                        red_dutycycle = value
-                        blue_dutycycle = value
-                        green_dutycycle = value
-
-                elif type == 'delay':
-                    print ("Setting", key, "delay to ", value)
-                    if key == 'on':
-                        on_delay = value
-                    else: #off
-                        off_delay = value
-
-                else: # something strage
-                    print ("Unrecognised command")
- 
-            lock.release()
-            time.sleep(0.1)
+            exit_event.wait(0.1)
 
 class backlightThread (threading.Thread):
     def __init__(self):
@@ -260,26 +353,144 @@ class backlightThread (threading.Thread):
         global blue_dutycycle
         global green_dutycycle
         
-        while not exitflag:
+        while not exit_event.is_set():
             MyBacklight.show(red_dutycycle, green_dutycycle, blue_dutycycle)
-            time.sleep(1)
+            exit_event.wait(1)
+
+        # the LEDs hold their last colour, so switch them off
+        MyBacklight.show(0, 0, 0)
 
 class displayThread (threading.Thread):
     def __init__(self):
         threading.Thread.__init__(self)
     def run(self):
         print("DISPLAY thread: run")
-        global t_now
-        global on_delay
-        global off_delay
-        while not exitflag:
-            #if we're at 30 seconds past the minute, call a 2 second randomiser
-            if t_now.second == 30:
+        last_random_minute = None
+        while not exit_event.is_set():
+            #at 30 seconds past each minute, run the 1 second randomiser once
+            now = t_now
+            if now.second == 30 and last_random_minute != now.minute:
+                last_random_minute = now.minute
                 randomiser(1,on_delay,off_delay)
             # display the time
             displayDigits(tenshours,hours,tensminutes,minutes,tensseconds,seconds,on_delay,off_delay)
 
+def parseDutycycle(colour, raw):
+    #Return a validated ('dutycycle', colour, 0-100 int) command, or raise ValueError.
+    if colour not in ('red', 'green', 'blue', 'all'):
+        raise ValueError("Invalid Colour")
+    try:
+        value = float(raw)
+        value = int(round(value))
+    except (ValueError, OverflowError):    # junk, nan or inf
+        raise ValueError("Invalid Duty Cycle")
+    if not (0 <= value <= 100):
+        raise ValueError("Invalid Duty Cycle")
+    return ('dutycycle', colour, value)
+
+def parseDelay(type, raw):
+    #Return a validated ('delay', type, seconds) command, or raise ValueError.
+    if type not in ('on', 'off'):
+        raise ValueError("Invalid Type")
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError("Invalid Delay")
+    low, high = ON_DELAY_RANGE if type == 'on' else OFF_DELAY_RANGE
+    # Written as "not in range" so that nan is rejected too.
+    if not (low <= value <= high):
+        raise ValueError("Delay must be between %s and %s seconds" % (low, high))
+    return ('delay', type, value)
+
+def parseMode(mode):
+    if mode not in ('lowpower', 'normal'):
+        raise ValueError("Invalid Mode")
+    return ('mode', mode, 0)
+
+def parseCommand(type, key, raw):
+    #Dispatch used by the MQTT bridge.
+    if type == 'dutycycle':
+        return parseDutycycle(key, raw)
+    if type == 'delay':
+        return parseDelay(key, raw)
+    if type == 'mode':
+        return parseMode(key)
+    raise ValueError("Unknown command")
+
+def tryEnqueue(command):
+    #Put a command on the queue without blocking. False if the queue is full.
+    try:
+        CommandQueue.put_nowait(command)
+        return True
+    except queue.Full:
+        print("Command queue full... failing")
+        return False
+
+def enqueue(command):
+    #For the web API: 503 if the queue is full.
+    if not tryEnqueue(command):
+        abort(503, "Command Queue Full")
+
+def submitCommand(type, key, raw):
+    #For the MQTT bridge: validate and queue, raising ValueError if it can't.
+    command = parseCommand(type, key, raw)
+    if not tryEnqueue(command):
+        raise ValueError("Command queue full")
+
+def publishState():
+    if mqtt_bridge is not None:
+        mqtt_bridge.publish_state()
+
+def create_app():
+    app = Flask(__name__)
+
+    @app.route('/')
+    def hello_world():
+        print("Returning version info")
+        return VERSION
+
+    def checked(parse, *args):
+        try:
+            return parse(*args)
+        except ValueError as e:
+            abort(400, str(e))
+
+    @app.route('/dutycycle/<string:colour>/<int:dutycycle>', methods=['PUT'])
+    def putdutycycle(colour, dutycycle):
+        enqueue(checked(parseDutycycle, colour, dutycycle))
+        return jsonify({colour: dutycycle})
+
+    @app.route('/delay/<string:type>/<string:delay>', methods=['PUT'])
+    def putdelay(type, delay):
+        command = checked(parseDelay, type, delay)
+        enqueue(command)
+        return jsonify({type: command[2]})
+
+    @app.route('/mode/<string:mode>', methods=['PUT'])
+    def putmode(mode):
+        enqueue(checked(parseMode, mode))
+        return jsonify({'mode': mode})
+
+    return app
+
+def startMqtt():
+    #Start the MQTT bridge if NIXIE_MQTT_HOST is set. Any problem is logged
+    #and the clock carries on without it.
+    global mqtt_bridge
+    try:
+        import nixie_mqtt
+        config = nixie_mqtt.config_from_env()
+        if config is None:
+            print("MQTT disabled (NIXIE_MQTT_HOST not set)")
+            return
+        mqtt_bridge = nixie_mqtt.MqttBridge(config, submitCommand, getState)
+        mqtt_bridge.start()
+    except Exception as e:     # e.g. paho-mqtt not installed
+        mqtt_bridge = None
+        print("MQTT unavailable:", e)
+
 def main():
+    threads = []
     try:
         GPIO.setmode(GPIO.BCM)
         GPIO.setwarnings(False)
@@ -314,6 +525,9 @@ def main():
         GPIO.setup(HvOnPin, GPIO.OUT, initial=GPIO.LOW)
         GPIO.output(HvOnPin, 1)
 
+        loadState()
+        startMqtt()
+
         #Startup display loop - cycle through digits, displaying each for delay 0.5s
         loops = int((0.5 / (on_delay + off_delay))/2)
         for x in range (0, 10):
@@ -321,100 +535,32 @@ def main():
             for y in range (0, loops):
                 displayDigits(x,x,x,x,x,x,on_delay,off_delay)
 
-        #Done with init
-        #spin up threads
-        
-        # Create new threads
-        myVarThread = varThread()
-        myBacklightThread = backlightThread()
-        myDisplayThread = displayThread()
+        #Done with init, spin up threads
+        threads = [varThread(), backlightThread(), displayThread()]
+        for t in threads:
+            t.start()
 
-        # Start new Threads
-        myVarThread.start()
-        myBacklightThread.start()
-        myDisplayThread.start()
-        
-        #start the web api (in the main thread)
+        #start the web api (in the main thread). Returns on Ctrl-C.
+        # NIXIE_HOST / NIXIE_PORT override the defaults, e.g. NIXIE_HOST=127.0.0.1
+        # to stop the (unauthenticated) API being reachable from the network.
         print("MAIN thread:")
-        app = Flask(__name__)
-
-        @app.route('/')
-        def hello_world():
-            print ("Returning version info")
-            return "Python Nixie Clock, version 261229.1"
-
-        @app.route('/dutycycle/<string:colour>/<int:dutycycle>', methods=['PUT'])
-        def putdutycycle(colour,dutycycle):
-            if (colour == 'red') or (colour == 'blue') or (colour == 'green') or (colour == 'all'):
-                if (dutycycle >= 0) and (dutycycle <= 100):
-                    print ("Acquiring lock")
-                    lock.acquire()
-                    if not CommandQueue.full():
-                        print ("Adding colour, duty cycle to command queue")
-                        CommandQueue.put(('dutycycle',colour,dutycycle))
-                        print ("Releasing lock")
-                        lock.release()
-                        return jsonify({colour: dutycycle})
-                    else:
-                        print ("Releasing lock")
-                        lock.release()
-                        print ("Command queue full... failing")
-                        abort(404)
-                else: #invalid dutcycle
-                    abort(400, "Invalid Duty Cycle")
-            else:
-                abort(404, "Invalid Colour")
-
-        @app.route('/delay/<string:type>/<float:delay>', methods=['PUT'])
-        def putdelay(type, delay):
-            if (type == 'on') or (type == 'off'):
-                print ("Acquiring lock")
-                lock.acquire()
-                if not CommandQueue.full():
-                    print ("Adding type, delay to command queue")
-                    CommandQueue.put(('delay',type,delay))
-                    print ("Releasing lock")
-                    lock.release()
-                    return jsonify({type: delay})
-                else:
-                    print ("Releasing lock")
-                    lock.release()
-                    print ("Command queue full... failing")
-                    abort(404, "Command Queue Full")
-            else:
-                abort(404, "Invalid Type")
-
-        @app.route('/mode/<string:mode>', methods=['PUT'])
-        def putmode(mode):
-            if (mode == 'lowpower') or (mode == 'normal'):
-                print ("Acquiring lock")
-                lock.acquire()
-                if not CommandQueue.full():
-                    print ("Adding mode to command queue")
-                    CommandQueue.put(('mode',mode,0))
-                    print ("Releasing lock")
-                    lock.release()
-                    return jsonify({'mode': mode})
-                else:
-                    print ("Command queue full... failing")
-                    abort(404)
-                    print ("Releasing lock")
-                    lock.release()
-
-        app.run(debug=False, host='0.0.0.0')
+        app = create_app()
+        app.run(debug=False,
+                host=os.environ.get('NIXIE_HOST', '0.0.0.0'),
+                port=int(os.environ.get('NIXIE_PORT', '5000')))
 
     except KeyboardInterrupt:
         print('Interrupted')
-        exitflag = 1
-        # Wait for all threads to complete
-        myVarThread.join()
-        myBacklightThread.join()
-        myDisplayThread.join()
-        print ("Exiting Main Thread")
 
     finally:
-        # Cleanup GPIO on exit. Otherwise, you'll get a warning next time toy
-        # configure the pins.
+        # Stop and wait for the worker threads, then cleanup GPIO on exit.
+        # Otherwise, you'll get a warning next time you configure the pins.
+        exit_event.set()
+        if mqtt_bridge is not None:
+            mqtt_bridge.stop()
+        for t in threads:
+            t.join()
+        print("Exiting Main Thread")
         # This also releases the HV enable pin, which switches the high voltage off.
         GPIO.cleanup()
 
