@@ -4,7 +4,7 @@
 #
 # For the PCB v2 hardware (Hardware/pcb-v2).
 #
-# The backlight LEDs are driven over SPI. /boot/firmware/config.txt needs
+# The backlight LEDs are driven over SPI; their scenes and effects are in backlight.py. /boot/firmware/config.txt needs
 #     dtparam=spi=on
 #     dtoverlay=spi0-0cs,no_miso
 # so that SPI leaves GPIO 7, 8 and 9 alone: 8 and 9 are inputs of the minutes driver.
@@ -28,7 +28,9 @@ except ImportError:
 
 from flask import Flask, jsonify, abort
 
-VERSION = "Python Nixie Clock, version 261229.1"
+import backlight
+
+VERSION = "Python Nixie Clock, version 261230.1"
 
 # Commands from the web API are put on this queue and applied by varThread.
 # queue.Queue is thread safe, so no extra lock is needed.
@@ -58,13 +60,17 @@ LED_ORDER = ('red', 'green', 'blue')    # order the LEDs take the colour bytes i
 LED_SPI_HZ = 2400000                    # four SPI bits make one LED bit of about 1.7 us
 LED_SPI_PAIRS = (0x88, 0x8E, 0xE8, 0xEE)    # two LED bits (00, 01, 10, 11) as one SPI byte
 LED_RESET = [0] * 100                   # line held low for more than 300 us latches the colours
+LED_FPS = 25                            # backlight frames a second
+LED_REFRESH = 1.0                       # seconds between rewrites of an unchanged frame
+# 0-255 to LED level, gamma corrected so that fades look even
+LED_GAMMA = tuple(int(255 * (i / 255.0) ** backlight.GAMMA + 0.5) for i in range(256))
+LEDS_OFF = [(0, 0, 0)] * LED_COUNT
+
+# Backlight scene, modifiers, alerts and solar figure (see backlight.py).
+lights = backlight.Engine()
 
 # High voltage module enable: high = HV on. A pull-down on the board keeps it off while this pin is not driven.
 HvOnPin = 19
-
-red_dutycycle = 50
-blue_dutycycle = 50
-green_dutycycle = 50
 
 start = datetime.datetime.now()
 t_now = datetime.datetime.now()
@@ -80,7 +86,6 @@ on_delay = 0.01
 off_delay = 0
 
 mode = 'normal'
-saved_dutycycles = (50, 50, 50)   # restored when leaving lowpower
 
 class Driver:
    #Common base class for driver chips
@@ -138,23 +143,28 @@ class Driver:
       GPIO.output(self.PinD, D)
 
 class Backlight:
-    #The chain of addressable LEDs, all showing the same colour
+    #The chain of addressable LEDs
 
     def __init__(self):
         self.spi = spidev.SpiDev()
         self.spi.open(0, 0)
         self.spi.max_speed_hz = LED_SPI_HZ
         self.spi.mode = 0
+        self.last = None
 
-    def show(self, red, green, blue):
-        #Set every LED. Each value is a brightness from 0 to 100
-        percent = {'red': red, 'green': green, 'blue': blue}
+    def show(self, colours, refresh=True):
+        #Set the LEDs to six (red, green, blue) colours 0-255, left to right.
+        #With refresh=False, only write if something has changed.
         data = []
-        for colour in LED_ORDER:
-            level = (percent[colour] * 255 + 50) // 100
-            for shift in (6, 4, 2, 0):
-                data.append(LED_SPI_PAIRS[(level >> shift) & 3])
-        self.spi.writebytes(LED_RESET + data * LED_COUNT + LED_RESET)
+        for red, green, blue in colours:
+            value = {'red': red, 'green': green, 'blue': blue}
+            for colour in LED_ORDER:
+                level = LED_GAMMA[value[colour]]
+                for shift in (6, 4, 2, 0):
+                    data.append(LED_SPI_PAIRS[(level >> shift) & 3])
+        if refresh or data != self.last:
+            self.spi.writebytes(LED_RESET + data + LED_RESET)
+            self.last = data
 
 def displayDigits(d1, d2, d3, d4, d5, d6, on_delay, off_delay):
     #Display the six digits passed
@@ -191,14 +201,21 @@ def randomiser(duration,on_delay,off_delay):
             displayDigits(d1,d2,d3,d4,d5,d6,on_delay,off_delay)
 
 def getState():
-    #Snapshot of the persisted settings. In lowpower the live backlight is 0,
-    #so the colours to remember are the ones saved on entering it.
-    if mode == 'lowpower':
-        r, g, b = saved_dutycycles
-    else:
-        r, g, b = red_dutycycle, green_dutycycle, blue_dutycycle
-    return {'mode': mode, 'red': r, 'green': g, 'blue': b,
-            'on_delay': on_delay, 'off_delay': off_delay}
+    #Snapshot of the persisted settings.
+    with lights.lock:
+        return {'mode': mode,
+                'scene': lights.scene,
+                'colour': backlight.format_colour(lights.colour),
+                'brightness': lights.brightness,
+                'speed': lights.speed,
+                'hourly_sweep': 'ON' if lights.hourly_sweep else 'OFF',
+                'on_delay': on_delay, 'off_delay': off_delay}
+
+def publishedState():
+    #What goes out over MQTT: the settings, and the scenes on offer.
+    state = getState()
+    state['scenes'] = ','.join(lights.scene_names())
+    return state
 
 def saveState(path=None):
     #Write settings atomically (temp file + rename) so a power cut mid-write
@@ -217,8 +234,7 @@ def saveState(path=None):
 def loadState(path=None):
     #Restore saved settings. Anything missing or invalid is skipped, so a
     #damaged or hand-edited file just falls back to the defaults.
-    global red_dutycycle, green_dutycycle, blue_dutycycle
-    global on_delay, off_delay, mode, saved_dutycycles
+    global on_delay, off_delay, mode
     path = path or STATE_FILE
     try:
         with open(path) as f:
@@ -239,10 +255,16 @@ def loadState(path=None):
             return v
         return None
 
-    colours = [number(k, 0, 100) for k in ('red', 'green', 'blue')]
-    if None not in colours:
-        saved_dutycycles = tuple(colours)
-        red_dutycycle, green_dutycycle, blue_dutycycle = colours
+    for key, parse, store in (('scene', str, lights.set_scene),
+                              ('colour', backlight.parse_colour, lights.set_colour),
+                              ('brightness', backlight.parse_brightness, lights.set_brightness),
+                              ('speed', backlight.parse_speed, lights.set_speed),
+                              ('hourly_sweep', parseSwitch, lights.set_hourly_sweep)):
+        if key in state:
+            try:
+                store(parse(state[key]))
+            except (ValueError, TypeError, AttributeError) as e:
+                print("Ignoring saved", key, ":", e)     # e.g. a scene since removed
     on = number('on_delay', *ON_DELAY_RANGE)
     off = number('off_delay', *OFF_DELAY_RANGE)
     if on is not None:
@@ -251,14 +273,12 @@ def loadState(path=None):
         off_delay = off
     if state.get('mode') == 'lowpower':
         mode = 'lowpower'
-        red_dutycycle = green_dutycycle = blue_dutycycle = 0
     print("Restored state from", path, ":", getState())
     return True
 
 def applyCommand(cmd):
     #Apply one (type, key, value) command taken from CommandQueue.
-    global red_dutycycle, blue_dutycycle, green_dutycycle
-    global on_delay, off_delay, mode, saved_dutycycles
+    global on_delay, off_delay, mode
 
     type, key, value = cmd
 
@@ -266,33 +286,23 @@ def applyCommand(cmd):
         print("Setting mode to ", key)
         if key == 'lowpower' and mode != 'lowpower':
             mode = key
-            saved_dutycycles = (red_dutycycle, green_dutycycle, blue_dutycycle)
-            red_dutycycle = 0
-            blue_dutycycle = 0
-            green_dutycycle = 0
             off_delay = 0.005
             on_delay = 0.005
         elif key == 'normal' and mode != 'normal':
             mode = key
-            red_dutycycle, green_dutycycle, blue_dutycycle = saved_dutycycles
             off_delay = 0
             on_delay = 0.01
 
-    elif type == 'dutycycle' and mode == 'lowpower':
-        print("Ignoring dutycycle setting, as mode is lowpower")
+    elif type == 'scene':
+        print("Setting scene to ", value)
+        try:
+            lights.set_scene(value)
+        except ValueError as e:     # removed from the scene file since it was queued
+            print("Could not set scene:", e)
 
-    elif type == 'dutycycle':
-        print("Setting", key, "duty cycle/s to ", value)
-        if key == 'red':
-            red_dutycycle = value
-        elif key == 'blue':
-            blue_dutycycle = value
-        elif key == 'green':
-            green_dutycycle = value
-        else: #all
-            red_dutycycle = value
-            blue_dutycycle = value
-            green_dutycycle = value
+    elif type in ('colour', 'brightness', 'speed', 'hourly_sweep'):
+        print("Setting", type, "to ", value)
+        getattr(lights, 'set_' + type)(value)
 
     elif type == 'delay':
         print("Setting", key, "delay to ", value)
@@ -331,13 +341,17 @@ class varThread (threading.Thread):
             tensseconds = t_now.second // 10
             microseconds = t_now.microsecond
 
-            try:
-                cmd = CommandQueue.get_nowait()
-            except queue.Empty:
-                cmd = None
-            if cmd is not None:
+            # take everything waiting, then save and publish once
+            applied = False
+            for _ in range(CommandQueue.maxsize):
+                try:
+                    cmd = CommandQueue.get_nowait()
+                except queue.Empty:
+                    break
                 print("Got command from queue: ", cmd)
                 applyCommand(cmd)
+                applied = True
+            if applied:
                 saveState()
                 publishState()
 
@@ -349,16 +363,20 @@ class backlightThread (threading.Thread):
     def run(self):
         print("BACKLIGHT thread: run")
 
-        global red_dutycycle
-        global blue_dutycycle
-        global green_dutycycle
-        
+        interval = 1.0 / LED_FPS
+        since_refresh = LED_REFRESH
         while not exit_event.is_set():
-            MyBacklight.show(red_dutycycle, green_dutycycle, blue_dutycycle)
-            exit_event.wait(1)
+            refresh = since_refresh >= LED_REFRESH
+            try:
+                MyBacklight.show(lights.render(mode == 'lowpower'), refresh)
+            except Exception as e:     # never let the backlight stop for good
+                print("Backlight error:", repr(e))
+                exit_event.wait(1)
+            since_refresh = interval if refresh else since_refresh + interval
+            exit_event.wait(interval)
 
         # the LEDs hold their last colour, so switch them off
-        MyBacklight.show(0, 0, 0)
+        MyBacklight.show(LEDS_OFF)
 
 class displayThread (threading.Thread):
     def __init__(self):
@@ -374,19 +392,6 @@ class displayThread (threading.Thread):
                 randomiser(1,on_delay,off_delay)
             # display the time
             displayDigits(tenshours,hours,tensminutes,minutes,tensseconds,seconds,on_delay,off_delay)
-
-def parseDutycycle(colour, raw):
-    #Return a validated ('dutycycle', colour, 0-100 int) command, or raise ValueError.
-    if colour not in ('red', 'green', 'blue', 'all'):
-        raise ValueError("Invalid Colour")
-    try:
-        value = float(raw)
-        value = int(round(value))
-    except (ValueError, OverflowError):    # junk, nan or inf
-        raise ValueError("Invalid Duty Cycle")
-    if not (0 <= value <= 100):
-        raise ValueError("Invalid Duty Cycle")
-    return ('dutycycle', colour, value)
 
 def parseDelay(type, raw):
     #Return a validated ('delay', type, seconds) command, or raise ValueError.
@@ -407,15 +412,75 @@ def parseMode(mode):
         raise ValueError("Invalid Mode")
     return ('mode', mode, 0)
 
+def parseSwitch(raw):
+    value = str(raw).strip().upper()
+    if value not in ('ON', 'OFF'):
+        raise ValueError("Use ON or OFF")
+    return value == 'ON'
+
+def reloadScenes():
+    #Pick up an edited scene file, and tell MQTT if the choice has changed.
+    if lights.reload_if_changed():
+        publishState()
+
+def parseScene(raw):
+    reloadScenes()
+    name = raw.strip()
+    if name not in lights.scene_names():
+        raise ValueError("Unknown Scene")
+    return ('scene', None, name)
+
+def parseColour(raw):
+    return ('colour', None, backlight.parse_colour(raw))
+
+def parseBrightness(raw):
+    return ('brightness', None, backlight.parse_brightness(raw))
+
+def parseSpeed(raw):
+    return ('speed', None, backlight.parse_speed(raw))
+
+def parseHourlySweep(raw):
+    return ('hourly_sweep', None, parseSwitch(raw))
+
+def parseAlert(raw):
+    reloadScenes()
+    name = raw.strip()
+    if name.lower() == 'off':
+        name = 'off'
+    elif name not in lights.alert_names():
+        raise ValueError("Unknown Alert")
+    return ('alert', None, name)
+
+def parseSurplus(raw):
+    return ('surplus', None, backlight.parse_surplus(raw))
+
+PARSERS = {'scene': parseScene, 'colour': parseColour, 'brightness': parseBrightness,
+           'speed': parseSpeed, 'hourly_sweep': parseHourlySweep, 'alert': parseAlert,
+           'surplus': parseSurplus}
+
 def parseCommand(type, key, raw):
     #Dispatch used by the MQTT bridge.
-    if type == 'dutycycle':
-        return parseDutycycle(key, raw)
     if type == 'delay':
         return parseDelay(key, raw)
     if type == 'mode':
         return parseMode(key)
+    if type in PARSERS:
+        return PARSERS[type](raw)
     raise ValueError("Unknown command")
+
+def applyNow(command):
+    #Alerts and the solar figure go straight to the backlight, not through the
+    #queue: each queued command writes the state file and republishes it.
+    #False if it is some other command.
+    type, key, value = command
+    if type == 'alert':
+        print("Alert:", value)
+        lights.set_alert(value)
+    elif type == 'surplus':
+        lights.set_surplus(value)
+    else:
+        return False
+    return True
 
 def tryEnqueue(command):
     #Put a command on the queue without blocking. False if the queue is full.
@@ -434,6 +499,8 @@ def enqueue(command):
 def submitCommand(type, key, raw):
     #For the MQTT bridge: validate and queue, raising ValueError if it can't.
     command = parseCommand(type, key, raw)
+    if applyNow(command):
+        return
     if not tryEnqueue(command):
         raise ValueError("Command queue full")
 
@@ -455,10 +522,47 @@ def create_app():
         except ValueError as e:
             abort(400, str(e))
 
-    @app.route('/dutycycle/<string:colour>/<int:dutycycle>', methods=['PUT'])
-    def putdutycycle(colour, dutycycle):
-        enqueue(checked(parseDutycycle, colour, dutycycle))
-        return jsonify({colour: dutycycle})
+    def setting(parse, raw):
+        command = checked(parse, raw)
+        enqueue(command)
+        return command[2]
+
+    @app.route('/scene/<string:name>', methods=['PUT'])
+    def putscene(name):
+        return jsonify({'scene': setting(parseScene, name)})
+
+    @app.route('/scenes')
+    def getscenes():
+        return jsonify({'scenes': lights.scene_names()})
+
+    @app.route('/colour/<string:value>', methods=['PUT'])
+    def putcolour(value):
+        return jsonify({'colour': backlight.format_colour(setting(parseColour, value))})
+
+    @app.route('/brightness/<string:value>', methods=['PUT'])
+    def putbrightness(value):
+        return jsonify({'brightness': setting(parseBrightness, value)})
+
+    @app.route('/speed/<string:value>', methods=['PUT'])
+    def putspeed(value):
+        return jsonify({'speed': setting(parseSpeed, value)})
+
+    @app.route('/hourly_sweep/<string:value>', methods=['PUT'])
+    def puthourlysweep(value):
+        return jsonify({'hourly_sweep': 'ON' if setting(parseHourlySweep, value) else 'OFF'})
+
+    def now(parse, raw):
+        command = checked(parse, raw)
+        checked(applyNow, command)
+        return command[2]
+
+    @app.route('/alert/<string:name>', methods=['PUT'])
+    def putalert(name):
+        return jsonify({'alert': now(parseAlert, name)})
+
+    @app.route('/solar/surplus/<string:watts>', methods=['PUT'])
+    def putsurplus(watts):
+        return jsonify({'surplus': now(parseSurplus, watts)})
 
     @app.route('/delay/<string:type>/<string:delay>', methods=['PUT'])
     def putdelay(type, delay):
@@ -483,7 +587,7 @@ def startMqtt():
         if config is None:
             print("MQTT disabled (NIXIE_MQTT_HOST not set)")
             return
-        mqtt_bridge = nixie_mqtt.MqttBridge(config, submitCommand, getState)
+        mqtt_bridge = nixie_mqtt.MqttBridge(config, submitCommand, publishedState)
         mqtt_bridge.start()
     except Exception as e:     # e.g. paho-mqtt not installed
         mqtt_bridge = None
@@ -514,7 +618,7 @@ def main():
 
         global MyBacklight
         MyBacklight = Backlight()
-        MyBacklight.show(0, 0, 0)
+        MyBacklight.show(LEDS_OFF)
 
         print("Driver pin assignments:")
         print("Driver 0: ", MyDriver[0].displayDriver())
