@@ -1,0 +1,398 @@
+EESchema Schematic File Version 4
+EELAYER 30 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title ""
+Date ""
+Rev ""
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L nixies-us:IN-12BORIGINAL NX1
+U 1 1 5E5B126D
+P 3550 1650
+F 0 "NX1" H 3500 2495 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 3550 1650 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 3580 1800 20  0001 C CNN
+F 3 "" H 3550 1650 50  0001 C CNN
+	1    3550 1650
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixiemisc:74141DIP16 IC1
+U 1 1 5E5B3515
+P 2000 2550
+F 0 "IC1" H 1950 3220 45  0000 C CNN
+F 1 "74141DIP16" H 2000 2550 45  0001 C CNN
+F 2 "nixiemisc:DIP16" H 2030 2700 20  0001 C CNN
+F 3 "" H 2000 2550 50  0001 C CNN
+	1    2000 2550
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixies-us:IN-12BORIGINAL NX2
+U 1 1 5E5C2CEC
+P 3550 3450
+F 0 "NX2" H 3500 4295 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 3550 3450 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 3580 3600 20  0001 C CNN
+F 3 "" H 3550 3450 50  0001 C CNN
+	1    3550 3450
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2400 2050 3050 2050
+Wire Wire Line
+	2400 2150 3050 1150
+Wire Wire Line
+	2400 2250 3050 1250
+Wire Wire Line
+	2400 2350 3050 1350
+Wire Wire Line
+	2400 2450 3050 1450
+Wire Wire Line
+	2400 2550 3050 1550
+Wire Wire Line
+	2400 2650 3050 1650
+Wire Wire Line
+	2400 2750 3050 1750
+Wire Wire Line
+	2400 2850 3050 1850
+Wire Wire Line
+	2400 2950 3050 1950
+Wire Wire Line
+	2400 2050 3050 3850
+Connection ~ 2400 2050
+Wire Wire Line
+	2400 2150 3050 2950
+Connection ~ 2400 2150
+Wire Wire Line
+	2400 2250 3050 3050
+Connection ~ 2400 2250
+Wire Wire Line
+	2400 2350 3050 3150
+Connection ~ 2400 2350
+Wire Wire Line
+	2400 2450 3050 3250
+Connection ~ 2400 2450
+Wire Wire Line
+	2400 2550 3050 3350
+Connection ~ 2400 2550
+Wire Wire Line
+	2400 2650 3050 3450
+Connection ~ 2400 2650
+Wire Wire Line
+	2400 2750 3050 3550
+Connection ~ 2400 2750
+Wire Wire Line
+	2400 2850 3050 3650
+Connection ~ 2400 2850
+Wire Wire Line
+	2400 2950 3050 3750
+Connection ~ 2400 2950
+$Comp
+L power:+5V #PWR0101
+U 1 1 5E5D57D2
+P 700 2250
+F 0 "#PWR0101" H 700 2100 50  0001 C CNN
+F 1 "+5V" H 715 2423 50  0000 C CNN
+F 2 "Terminal_Blocks:TerminalBlock_bornier-2_P5.08mm" H 700 2250 50  0001 C CNN
+F 3 "" H 700 2250 50  0001 C CNN
+	1    700  2250
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR0102
+U 1 1 5E5D6512
+P 700 2350
+F 0 "#PWR0102" H 700 2100 50  0001 C CNN
+F 1 "GND" H 705 2177 50  0000 C CNN
+F 2 "" H 700 2350 50  0001 C CNN
+F 3 "" H 700 2350 50  0001 C CNN
+	1    700  2350
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	700  2350 1500 2350
+Wire Wire Line
+	1500 2250 700  2250
+Text GLabel 900  2850 3    50   Input ~ 0
+Seconds_A
+Wire Wire Line
+	1500 2450 900  2850
+Text GLabel 1050 2850 3    50   Input ~ 0
+Seconds_B
+Wire Wire Line
+	1500 2550 1050 2850
+Text GLabel 1200 2850 3    50   Input ~ 0
+Seconds_C
+Text GLabel 1350 2850 3    50   Input ~ 0
+Seconds_D
+Wire Wire Line
+	1500 2650 1200 2850
+Wire Wire Line
+	1500 2750 1350 2850
+NoConn ~ 3950 2950
+NoConn ~ 3950 1150
+$Comp
+L nixies-us:IN-12BORIGINAL NX?
+U 1 1 5E5E90B7
+P 7000 1650
+F 0 "NX?" H 6950 2495 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 7000 1650 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 7030 1800 20  0001 C CNN
+F 3 "" H 7000 1650 50  0001 C CNN
+	1    7000 1650
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixiemisc:74141DIP16 IC?
+U 1 1 5E5E90C1
+P 5450 2550
+F 0 "IC?" H 5400 3220 45  0000 C CNN
+F 1 "74141DIP16" H 5450 2550 45  0001 C CNN
+F 2 "nixiemisc:DIP16" H 5480 2700 20  0001 C CNN
+F 3 "" H 5450 2550 50  0001 C CNN
+	1    5450 2550
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	5850 2050 6500 2050
+Wire Wire Line
+	5850 2150 6500 1150
+Wire Wire Line
+	5850 2250 6500 1250
+Wire Wire Line
+	5850 2350 6500 1350
+Wire Wire Line
+	5850 2450 6500 1450
+Wire Wire Line
+	5850 2550 6500 1550
+Wire Wire Line
+	5850 2650 6500 1650
+Wire Wire Line
+	5850 2750 6500 1750
+Wire Wire Line
+	5850 2850 6500 1850
+Wire Wire Line
+	5850 2950 6500 1950
+Wire Wire Line
+	5850 2050 6500 3850
+Connection ~ 5850 2050
+Wire Wire Line
+	5850 2150 6500 2950
+Connection ~ 5850 2150
+Wire Wire Line
+	5850 2250 6500 3050
+Connection ~ 5850 2250
+Wire Wire Line
+	5850 2350 6500 3150
+Connection ~ 5850 2350
+Wire Wire Line
+	5850 2450 6500 3250
+Connection ~ 5850 2450
+Wire Wire Line
+	5850 2550 6500 3350
+Connection ~ 5850 2550
+Wire Wire Line
+	5850 2650 6500 3450
+Connection ~ 5850 2650
+Wire Wire Line
+	5850 2750 6500 3550
+Connection ~ 5850 2750
+Wire Wire Line
+	5850 2850 6500 3650
+Connection ~ 5850 2850
+Wire Wire Line
+	5850 2950 6500 3750
+Connection ~ 5850 2950
+$Comp
+L power:+5V #PWR?
+U 1 1 5E5E90F3
+P 4150 2250
+F 0 "#PWR?" H 4150 2100 50  0001 C CNN
+F 1 "+5V" H 4165 2423 50  0000 C CNN
+F 2 "Terminal_Blocks:TerminalBlock_bornier-2_P5.08mm" H 4150 2250 50  0001 C CNN
+F 3 "" H 4150 2250 50  0001 C CNN
+	1    4150 2250
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5E5E90FD
+P 4150 2350
+F 0 "#PWR?" H 4150 2100 50  0001 C CNN
+F 1 "GND" H 4155 2177 50  0000 C CNN
+F 2 "" H 4150 2350 50  0001 C CNN
+F 3 "" H 4150 2350 50  0001 C CNN
+	1    4150 2350
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	4150 2350 4950 2350
+Wire Wire Line
+	4950 2250 4150 2250
+Text GLabel 4350 2850 3    50   Input ~ 0
+Seconds_A
+Wire Wire Line
+	4950 2450 4350 2850
+Text GLabel 4500 2850 3    50   Input ~ 0
+Seconds_B
+Wire Wire Line
+	4950 2550 4500 2850
+Text GLabel 4650 2850 3    50   Input ~ 0
+Seconds_C
+Text GLabel 4800 2850 3    50   Input ~ 0
+Seconds_D
+Wire Wire Line
+	4950 2650 4650 2850
+Wire Wire Line
+	4950 2750 4800 2850
+NoConn ~ 7400 2950
+NoConn ~ 7400 1150
+NoConn ~ 11050 2600
+$Comp
+L nixies-us:IN-12BORIGINAL NX?
+U 1 1 5E6176BD
+P 10550 1650
+F 0 "NX?" H 10500 2495 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 10550 1650 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 10580 1800 20  0001 C CNN
+F 3 "" H 10550 1650 50  0001 C CNN
+	1    10550 1650
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixiemisc:74141DIP16 IC?
+U 1 1 5E6176C3
+P 9000 2550
+F 0 "IC?" H 8950 3220 45  0000 C CNN
+F 1 "74141DIP16" H 9000 2550 45  0001 C CNN
+F 2 "nixiemisc:DIP16" H 9030 2700 20  0001 C CNN
+F 3 "" H 9000 2550 50  0001 C CNN
+	1    9000 2550
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixies-us:IN-12BORIGINAL NX?
+U 1 1 5E6176C9
+P 10550 3450
+F 0 "NX?" H 10500 4295 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 10550 3450 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 10580 3600 20  0001 C CNN
+F 3 "" H 10550 3450 50  0001 C CNN
+	1    10550 3450
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	9400 2050 10050 2050
+Wire Wire Line
+	9400 2150 10050 1150
+Wire Wire Line
+	9400 2250 10050 1250
+Wire Wire Line
+	9400 2350 10050 1350
+Wire Wire Line
+	9400 2450 10050 1450
+Wire Wire Line
+	9400 2550 10050 1550
+Wire Wire Line
+	9400 2650 10050 1650
+Wire Wire Line
+	9400 2750 10050 1750
+Wire Wire Line
+	9400 2850 10050 1850
+Wire Wire Line
+	9400 2950 10050 1950
+Wire Wire Line
+	9400 2050 10050 3850
+Connection ~ 9400 2050
+Wire Wire Line
+	9400 2150 10050 2950
+Connection ~ 9400 2150
+Wire Wire Line
+	9400 2250 10050 3050
+Connection ~ 9400 2250
+Wire Wire Line
+	9400 2350 10050 3150
+Connection ~ 9400 2350
+Wire Wire Line
+	9400 2450 10050 3250
+Connection ~ 9400 2450
+Wire Wire Line
+	9400 2550 10050 3350
+Connection ~ 9400 2550
+Wire Wire Line
+	9400 2650 10050 3450
+Connection ~ 9400 2650
+Wire Wire Line
+	9400 2750 10050 3550
+Connection ~ 9400 2750
+Wire Wire Line
+	9400 2850 10050 3650
+Connection ~ 9400 2850
+Wire Wire Line
+	9400 2950 10050 3750
+Connection ~ 9400 2950
+$Comp
+L power:+5V #PWR?
+U 1 1 5E6176ED
+P 7700 2250
+F 0 "#PWR?" H 7700 2100 50  0001 C CNN
+F 1 "+5V" H 7715 2423 50  0000 C CNN
+F 2 "Terminal_Blocks:TerminalBlock_bornier-2_P5.08mm" H 7700 2250 50  0001 C CNN
+F 3 "" H 7700 2250 50  0001 C CNN
+	1    7700 2250
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5E6176F3
+P 7700 2350
+F 0 "#PWR?" H 7700 2100 50  0001 C CNN
+F 1 "GND" H 7705 2177 50  0000 C CNN
+F 2 "" H 7700 2350 50  0001 C CNN
+F 3 "" H 7700 2350 50  0001 C CNN
+	1    7700 2350
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	7700 2350 8500 2350
+Wire Wire Line
+	8500 2250 7700 2250
+Text GLabel 7900 2850 3    50   Input ~ 0
+Seconds_A
+Wire Wire Line
+	8500 2450 7900 2850
+Text GLabel 8050 2850 3    50   Input ~ 0
+Seconds_B
+Wire Wire Line
+	8500 2550 8050 2850
+Text GLabel 8200 2850 3    50   Input ~ 0
+Seconds_C
+Text GLabel 8350 2850 3    50   Input ~ 0
+Seconds_D
+Wire Wire Line
+	8500 2650 8200 2850
+Wire Wire Line
+	8500 2750 8350 2850
+NoConn ~ 10950 2950
+NoConn ~ 10950 1150
+$Comp
+L nixies-us:IN-12BORIGINAL NX?
+U 1 1 5E5E90CB
+P 7000 3450
+F 0 "NX?" H 6950 4295 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 7000 3450 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 7030 3600 20  0001 C CNN
+F 3 "" H 7000 3450 50  0001 C CNN
+	1    7000 3450
+	1    0    0    -1  
+$EndComp
+$EndSCHEMATC

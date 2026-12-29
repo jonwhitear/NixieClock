@@ -1,0 +1,144 @@
+EESchema Schematic File Version 4
+EELAYER 30 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title ""
+Date ""
+Rev ""
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L nixies-us:IN-12BORIGINAL NX1
+U 1 1 5E5B126D
+P 4650 2300
+F 0 "NX1" H 4600 3145 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 4650 2300 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 4680 2450 20  0001 C CNN
+F 3 "" H 4650 2300 50  0001 C CNN
+	1    4650 2300
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixiemisc:74141DIP16 IC1
+U 1 1 5E5B3515
+P 3100 3200
+F 0 "IC1" H 3050 3870 45  0000 C CNN
+F 1 "74141DIP16" H 3100 3200 45  0001 C CNN
+F 2 "nixiemisc:DIP16" H 3130 3350 20  0001 C CNN
+F 3 "" H 3100 3200 50  0001 C CNN
+	1    3100 3200
+	1    0    0    -1  
+$EndComp
+$Comp
+L nixies-us:IN-12BORIGINAL NX2
+U 1 1 5E5C2CEC
+P 4650 4100
+F 0 "NX2" H 4600 4945 45  0000 C CNN
+F 1 "IN-12BORIGINAL" H 4650 4100 45  0001 L BNN
+F 2 "nixies-us:IN-12" H 4680 4250 20  0001 C CNN
+F 3 "" H 4650 4100 50  0001 C CNN
+	1    4650 4100
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	3500 2700 4150 2700
+Wire Wire Line
+	3500 2800 4150 1800
+Wire Wire Line
+	3500 2900 4150 1900
+Wire Wire Line
+	3500 3000 4150 2000
+Wire Wire Line
+	3500 3100 4150 2100
+Wire Wire Line
+	3500 3200 4150 2200
+Wire Wire Line
+	3500 3300 4150 2300
+Wire Wire Line
+	3500 3400 4150 2400
+Wire Wire Line
+	3500 3500 4150 2500
+Wire Wire Line
+	3500 3600 4150 2600
+Wire Wire Line
+	3500 2700 4150 4500
+Connection ~ 3500 2700
+Wire Wire Line
+	3500 2800 4150 3600
+Connection ~ 3500 2800
+Wire Wire Line
+	3500 2900 4150 3700
+Connection ~ 3500 2900
+Wire Wire Line
+	3500 3000 4150 3800
+Connection ~ 3500 3000
+Wire Wire Line
+	3500 3100 4150 3900
+Connection ~ 3500 3100
+Wire Wire Line
+	3500 3200 4150 4000
+Connection ~ 3500 3200
+Wire Wire Line
+	3500 3300 4150 4100
+Connection ~ 3500 3300
+Wire Wire Line
+	3500 3400 4150 4200
+Connection ~ 3500 3400
+Wire Wire Line
+	3500 3500 4150 4300
+Connection ~ 3500 3500
+Wire Wire Line
+	3500 3600 4150 4400
+Connection ~ 3500 3600
+$Comp
+L power:+5V #PWR0101
+U 1 1 5E5D57D2
+P 1800 2900
+F 0 "#PWR0101" H 1800 2750 50  0001 C CNN
+F 1 "+5V" H 1815 3073 50  0000 C CNN
+F 2 "Terminal_Blocks:TerminalBlock_bornier-2_P5.08mm" H 1800 2900 50  0001 C CNN
+F 3 "" H 1800 2900 50  0001 C CNN
+	1    1800 2900
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR0102
+U 1 1 5E5D6512
+P 1800 3000
+F 0 "#PWR0102" H 1800 2750 50  0001 C CNN
+F 1 "GND" H 1805 2827 50  0000 C CNN
+F 2 "" H 1800 3000 50  0001 C CNN
+F 3 "" H 1800 3000 50  0001 C CNN
+	1    1800 3000
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1800 3000 2600 3000
+Wire Wire Line
+	2600 2900 1800 2900
+Text GLabel 2000 3500 3    50   Input ~ 0
+Seconds_A
+Wire Wire Line
+	2600 3100 2000 3500
+Text GLabel 2150 3500 3    50   Input ~ 0
+Seconds_B
+Wire Wire Line
+	2600 3200 2150 3500
+Text GLabel 2300 3500 3    50   Input ~ 0
+Seconds_C
+Text GLabel 2450 3500 3    50   Input ~ 0
+Seconds_D
+Wire Wire Line
+	2600 3300 2300 3500
+Wire Wire Line
+	2600 3400 2450 3500
+NoConn ~ 5050 3600
+NoConn ~ 5050 1800
+NoConn ~ 7750 2500
+$EndSCHEMATC
