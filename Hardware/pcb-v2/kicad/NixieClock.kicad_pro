@@ -72,6 +72,10 @@
       "diff_pair_dimensions": [],
       "drc_exclusions": [
         [
+          "silk_edge_clearance|55617705|105000000|793cccb7-8b66-42aa-a030-b9b23e851d84|197bea51-cade-458c-87e7-e6d8d068d100",
+          ""
+        ],
+        [
           "starved_thermal|105240000|97130000|f2bf785f-4c0b-4531-bbbe-b68a0f53fb05|7c48d06e-b485-4f84-af88-c3dc22a69d99|F.Cu",
           ""
         ],
