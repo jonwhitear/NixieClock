@@ -2338,7 +2338,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "0049d518-474c-448f-96ec-da563f88b6a8")
-		(at 72.35 42.81 180)
+		(at 74.35 42.9 180)
 		(descr "Resistor, Axial_DIN0309 series, Axial, Horizontal, pin pitch=12.7mm, 0.5W = 1/2W, length*diameter=9*3.2mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0309 series Axial Horizontal pin pitch 12.7mm 0.5W = 1/2W length 9mm diameter 3.2mm")
 		(property "Reference" "RD2"
@@ -2525,7 +2525,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "08390eee-c1be-479a-8375-76bf640a846a")
-		(at 82.5 55.31 90)
+		(at 75 54.9 90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RC2"
@@ -2741,7 +2741,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "0dfeadd8-ea92-4b57-af61-668c8c8492c5")
-		(at 110.5 55.5 90)
+		(at 111.5 54.9 90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RC1"
@@ -2957,17 +2957,17 @@
 	(footprint "Package_TO_SOT_THT:TO-92_Inline_Wide"
 		(layer "B.Cu")
 		(uuid "10cedd44-1ca6-4751-9541-5b2efcfabd32")
-		(at 89.54 44.17 180)
+		(at 91.54 43.76 180)
 		(descr "TO-92 leads in-line, wide, drill 0.75mm (see NXP sot054_po.pdf)")
 		(tags "to-92 sc-43 sc-43a sot54 PA33 transistor")
 		(property "Reference" "QN2"
-			(at 2.54 3.56 0)
+			(at 2.54 1.86 0)
 			(layer "B.SilkS")
 			(uuid "b10fe473-07a8-48f5-acba-1eb44f77a4fe")
 			(effects
 				(font
 					(size 0.8 0.8)
-					(thickness 0.15)
+					(thickness 0.12)
 				)
 				(justify mirror)
 			)
@@ -4540,17 +4540,17 @@
 	(footprint "Package_TO_SOT_THT:TO-92_Inline_Wide"
 		(layer "B.Cu")
 		(uuid "3cd0bdb9-86d1-449a-b8b9-2fe02546f2d8")
-		(at 126.04 44.36 180)
+		(at 128.04 43.76 180)
 		(descr "TO-92 leads in-line, wide, drill 0.75mm (see NXP sot054_po.pdf)")
 		(tags "to-92 sc-43 sc-43a sot54 PA33 transistor")
 		(property "Reference" "QN1"
-			(at 2.54 3.56 0)
+			(at 2.54 1.86 0)
 			(layer "B.SilkS")
 			(uuid "76e14599-1deb-4c3a-85c4-f61dc6e00f21")
 			(effects
 				(font
 					(size 0.8 0.8)
-					(thickness 0.15)
+					(thickness 0.12)
 				)
 				(justify mirror)
 			)
@@ -5707,7 +5707,7 @@
 	(footprint "Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical"
 		(layer "B.Cu")
 		(uuid "4883dba8-70f7-4a96-b903-b4de98f6ebe3")
-		(at 90 101.67 -90)
+		(at 90 99.67 -90)
 		(descr "Through hole straight socket strip, 2x20, 2.54mm pitch, double rows (from Kicad 4.0.7), script generated")
 		(tags "Through hole socket strip THT 2x20 2.54mm double row")
 		(property "Reference" "J3"
@@ -6543,7 +6543,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "4aa2289d-281f-4f99-bf27-ff4a9991df3d")
-		(at 79 47.69 -90)
+		(at 71 47.28 -90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RE2"
@@ -6759,7 +6759,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "50951d5e-cfc5-4bf4-8422-4a3f3dc38c48")
-		(at 117.5 47.88 -90)
+		(at 119.5 47.28 -90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RP1"
@@ -7632,17 +7632,17 @@
 	(footprint "Package_TO_SOT_THT:TO-92_Inline_Wide"
 		(layer "B.Cu")
 		(uuid "621bfe94-b959-43a1-948a-e188c4620814")
-		(at 117.54 44.36 180)
+		(at 119.54 43.76 180)
 		(descr "TO-92 leads in-line, wide, drill 0.75mm (see NXP sot054_po.pdf)")
 		(tags "to-92 sc-43 sc-43a sot54 PA33 transistor")
 		(property "Reference" "QP1"
-			(at 2.54 3.56 0)
+			(at 2.54 1.86 0)
 			(layer "B.SilkS")
 			(uuid "7ec798a1-6bad-45fe-917d-e0ba6f263ac8")
 			(effects
 				(font
 					(size 0.8 0.8)
-					(thickness 0.15)
+					(thickness 0.12)
 				)
 				(justify mirror)
 			)
@@ -8432,7 +8432,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "7b81f9d7-fbc1-4dc7-9a25-84d117213a25")
-		(at 86 55.31 90)
+		(at 79 54.9 90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RG2"
@@ -8648,7 +8648,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "8182064e-3a78-46e0-b815-6a0b1c8d399c")
-		(at 108.85 43.5 180)
+		(at 110.85 42.9 180)
 		(descr "Resistor, Axial_DIN0309 series, Axial, Horizontal, pin pitch=12.7mm, 0.5W = 1/2W, length*diameter=9*3.2mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0309 series Axial Horizontal pin pitch 12.7mm 0.5W = 1/2W length 9mm diameter 3.2mm")
 		(property "Reference" "RD1"
@@ -9760,7 +9760,7 @@
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "CD2"
-			(at 2.5 2.5 180)
+			(at 2.5 0 180)
 			(layer "B.SilkS")
 			(uuid "b270bf43-da45-4ba7-91e1-4fe2c0b8013e")
 			(effects
@@ -11257,17 +11257,17 @@
 	(footprint "Package_TO_SOT_THT:TO-92_Inline_Wide"
 		(layer "B.Cu")
 		(uuid "ce06baec-63ab-4669-a4c1-7bd428a486c0")
-		(at 81.04 44.17 180)
+		(at 83.04 43.76 180)
 		(descr "TO-92 leads in-line, wide, drill 0.75mm (see NXP sot054_po.pdf)")
 		(tags "to-92 sc-43 sc-43a sot54 PA33 transistor")
 		(property "Reference" "QP2"
-			(at 2.54 3.56 0)
+			(at 2.54 1.86 0)
 			(layer "B.SilkS")
 			(uuid "910518e4-6218-4831-afbf-fe4e18d1075d")
 			(effects
 				(font
 					(size 0.8 0.8)
-					(thickness 0.15)
+					(thickness 0.12)
 				)
 				(justify mirror)
 			)
@@ -11512,7 +11512,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "ce113a63-208d-4da5-b505-ed7b9a1d7ec6")
-		(at 89.5 47.69 -90)
+		(at 83 47.28 -90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RP2"
@@ -12571,7 +12571,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "eb3d5402-ef73-41c2-9b27-eb9e77d99196")
-		(at 114 55.5 90)
+		(at 115.5 54.9 90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RG1"
@@ -14886,7 +14886,7 @@
 	(footprint "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 		(layer "B.Cu")
 		(uuid "efed26de-aa4a-44a8-b9ad-aa44341329fd")
-		(at 107 47.88 -90)
+		(at 107.5 47.28 -90)
 		(descr "Resistor, Axial_DIN0207 series, Axial, Horizontal, pin pitch=7.62mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Horizontal pin pitch 7.62mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "RE1"
@@ -15540,6 +15540,14 @@
 		(uuid "07af7624-2665-48b7-962a-513a5637e99c")
 	)
 	(segment
+		(start 80.5 96.63)
+		(end 87 96.63)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "08553f77-2d3e-420b-83d2-dbb1244ca0ba")
+	)
+	(segment
 		(start 62.5 96.699999)
 		(end 62.5 93.5)
 		(width 1)
@@ -15556,22 +15564,6 @@
 		(uuid "15e158d4-8fec-4f59-93ad-a8d324d546c2")
 	)
 	(segment
-		(start 92.5 99.1)
-		(end 94.449999 97.15)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "1627e9ab-ef6d-4e2a-845e-6c11f9d66228")
-	)
-	(segment
-		(start 74.5 96.699999)
-		(end 76.9 99.1)
-		(width 1.5)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "166af81e-c671-4d8c-85e8-d46f71b3a7df")
-	)
-	(segment
 		(start 89.949999 79.15)
 		(end 89.75 79)
 		(width 0.6)
@@ -15586,6 +15578,14 @@
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "1a7e90d5-da7c-4cb8-a684-e77d4b6275de")
+	)
+	(segment
+		(start 80.5 96.63)
+		(end 86.87 103)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "216a63ac-55f8-4b7e-a8e2-056b626ce83e")
 	)
 	(segment
 		(start 139.45 66.4)
@@ -15620,28 +15620,28 @@
 		(uuid "2a422b6e-6533-48c1-8ab0-b7646ad52954")
 	)
 	(segment
-		(start 76.9 99.1)
-		(end 89.8 99.1)
+		(start 145.15 94.9)
+		(end 162.7 94.9)
+		(width 1)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "35ddab40-4452-4410-9c83-59a37b2dade9")
+	)
+	(segment
+		(start 86.87 103)
+		(end 114.13 103)
 		(width 1.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "35c049b6-af7a-4357-928a-eb0d2944cabb")
+		(uuid "3dd4ba4c-0074-4e83-a010-9f110e61eb6d")
 	)
 	(segment
-		(start 108.85 97.15)
-		(end 113 93)
-		(width 1)
+		(start 114.13 103)
+		(end 142.5 103)
+		(width 1.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "37190492-8829-4152-904f-434ea2fe4195")
-	)
-	(segment
-		(start 132.399999 81.988731)
-		(end 136.38873 78)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "45411b24-6eb9-4460-be33-9f6d7f28b350")
+		(uuid "423aef06-fba3-4760-949c-ef26f36c8c22")
 	)
 	(segment
 		(start 113.05 92.949999)
@@ -15700,12 +15700,28 @@
 		(uuid "57e3fbb0-c377-4944-9c88-95449369cf94")
 	)
 	(segment
+		(start 74.5 96.63)
+		(end 80.5 96.63)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "5930f312-ec2a-4fd8-8bc7-a05a16752c05")
+	)
+	(segment
 		(start 61.45 97.3)
 		(end 62.05 96.699999)
 		(width 2)
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "5ca0b2eb-fa61-4149-bfd3-e36930424e89")
+	)
+	(segment
+		(start 114.13 103)
+		(end 114.13 94.13)
+		(width 0.4)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "5cbc49d7-4ae4-40db-ab7f-4dcc7205ab9b")
 	)
 	(segment
 		(start 145.149999 93.25)
@@ -15722,6 +15738,22 @@
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "65146fd0-dd4e-4b49-8390-f9a074c7a34f")
+	)
+	(segment
+		(start 142.5 94.9)
+		(end 142.5 78.6)
+		(width 1)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "6637c063-6fab-497a-95a5-5af2fc1834c5")
+	)
+	(segment
+		(start 142.5 78.6)
+		(end 139.45 75.55)
+		(width 1)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "6742f1fd-f2a0-4eb9-af96-e08bec97054e")
 	)
 	(segment
 		(start 98.65 82.3)
@@ -15764,36 +15796,20 @@
 		(uuid "76b7cf66-8e16-452d-8f45-c9cd1933acf0")
 	)
 	(segment
+		(start 142.5 103)
+		(end 142.5 94.9)
+		(width 1)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "771526da-d92f-41cc-9da8-6ef2d73f37bb")
+	)
+	(segment
 		(start 113.04 89.8)
 		(end 112.899999 89.65)
 		(width 0.6)
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "77a9df64-c738-4c38-a85c-f39133f48b11")
-	)
-	(segment
-		(start 115 94.9)
-		(end 162.7 94.9)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "7890cd94-0a22-45f1-ac4b-d486aa728dce")
-	)
-	(segment
-		(start 113.05 92.949999)
-		(end 115 94.9)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "79011752-1eb8-4797-9bec-cc40e10908d9")
-	)
-	(segment
-		(start 136.38873 78)
-		(end 136.6 77.949999)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "7b52b272-526b-4bae-a61e-3bcdedc4e14b")
 	)
 	(segment
 		(start 141.7 59.5)
@@ -15810,14 +15826,6 @@
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "7fafbfc2-5f24-4f63-bdec-a3c4437c4271")
-	)
-	(segment
-		(start 132.399999 94.9)
-		(end 132.399999 81.988731)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "8478045e-5216-471c-b242-18768d98fa83")
 	)
 	(segment
 		(start 89.35 61)
@@ -15900,12 +15908,36 @@
 		(uuid "a071d930-cdc0-48f4-8fcf-6968242a1c90")
 	)
 	(segment
+		(start 87 96.63)
+		(end 87.5 97.13)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "abb9e47d-d74d-431f-81d3-692eb2df4b97")
+	)
+	(segment
+		(start 90 97.13)
+		(end 92.54 97.13)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "acacf7f3-061b-4047-a169-b30a45108a09")
+	)
+	(segment
 		(start 98.5 82.18)
 		(end 98.35 82.3)
 		(width 0.6)
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "ad97d477-ba90-4dc3-a60a-9be7a8a8ce67")
+	)
+	(segment
+		(start 142.5 94.9)
+		(end 145.15 94.9)
+		(width 1)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "b1b758a5-5cbe-42fe-adbe-463950f1db44")
 	)
 	(segment
 		(start 50.05 90.699999)
@@ -15924,14 +15956,6 @@
 		(uuid "bc454759-07ee-4529-98b5-35bdd92cf864")
 	)
 	(segment
-		(start 92.35 99.1)
-		(end 92.54 99.13)
-		(width 1.5)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "c2e9faa6-1787-4227-844b-95d0adfbf43d")
-	)
-	(segment
 		(start 143.35 61.15)
 		(end 141.7 59.5)
 		(width 1)
@@ -15946,6 +15970,14 @@
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "ca2af590-cc5d-4049-95f1-fd62a523f547")
+	)
+	(segment
+		(start 114.13 94.13)
+		(end 113 93)
+		(width 0.4)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "cc550526-49da-43b0-8686-10c9aa740ba6")
 	)
 	(segment
 		(start 57.849999 93.85)
@@ -15964,14 +15996,6 @@
 		(uuid "cdfdef75-9f79-4df1-8a3f-008aaf2f4c01")
 	)
 	(segment
-		(start 136.6 77.949999)
-		(end 137.05 77.949999)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "cf1fcd40-5ba8-4cc4-829e-d720c40414a0")
-	)
-	(segment
 		(start 89.65 78.85)
 		(end 89.35 78.55)
 		(width 0.6)
@@ -15986,14 +16010,6 @@
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "d4a862aa-9c78-40c7-8055-b739beaa1ad4")
-	)
-	(segment
-		(start 89.949999 99.1)
-		(end 92.35 99.1)
-		(width 1.5)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "df19175f-1d93-4830-b898-c9c72006662f")
 	)
 	(segment
 		(start 163.899999 93.699999)
@@ -16028,6 +16044,14 @@
 		(uuid "eff6974e-9a40-43c8-9c21-2dd76c5ae1c9")
 	)
 	(segment
+		(start 87.5 97.13)
+		(end 90 97.13)
+		(width 1.5)
+		(layer "F.Cu")
+		(net "+5V")
+		(uuid "f08b37e3-0fad-4585-bd5a-4fa3cf98151c")
+	)
+	(segment
 		(start 61.3 97.3)
 		(end 57.849999 93.85)
 		(width 1.5)
@@ -16044,36 +16068,12 @@
 		(uuid "f9bbd98b-fa2f-47c9-8e23-eb2547fd0f38")
 	)
 	(segment
-		(start 89.8 99.1)
-		(end 90 99.13)
-		(width 1.5)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "f9d65523-1678-4b81-8631-78e50571cbde")
-	)
-	(segment
 		(start 162.7 94.9)
 		(end 163.899999 93.699999)
 		(width 1)
 		(layer "F.Cu")
 		(net "+5V")
 		(uuid "fa2de4d3-6219-4c2e-9504-80634660222b")
-	)
-	(segment
-		(start 94.449999 97.15)
-		(end 108.85 97.15)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "fb204c69-f411-4b43-831a-ed415dc4fb98")
-	)
-	(segment
-		(start 137.05 77.949999)
-		(end 139.45 75.55)
-		(width 1)
-		(layer "F.Cu")
-		(net "+5V")
-		(uuid "fdf2c46f-2204-4b49-8c41-93f1c27d7ce9")
 	)
 	(segment
 		(start 56.2 99.85)
