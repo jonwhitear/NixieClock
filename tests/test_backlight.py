@@ -89,6 +89,14 @@ class ValueTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.parse_speed(bad)
 
+    def test_surplus(self):
+        for raw, watts in (('1234', 1234), ('-250', -250), ('1234 W', 1234), ('1.2 kW', 1200),
+                           ('-0.5kw', -500), ('1.234E3 W', 1234), ('0', 0)):
+            self.assertAlmostEqual(b.parse_surplus(raw), watts, msg=raw)
+        for bad in ('', 'W', 'nan', 'inf', 'NULL', '1e9', '12 MW', '1,200', '101 kW'):
+            with self.assertRaises(ValueError, msg=bad):
+                b.parse_surplus(bad)
+
 
 class SceneTests(EngineCase):
     def test_every_shipped_scene_gives_six_colours_all_day(self):
@@ -208,6 +216,231 @@ class SceneTests(EngineCase):
             self.assertEqual(engine._failed, {'scene x'})
         finally:
             del b.EFFECTS['broken']
+
+
+class TimeEffectTests(EngineCase):
+    def scene(self, name, when=None):
+        if when:
+            self.time.when = when
+        engine = self.engine()
+        engine.set_hourly_sweep(False)
+        engine.set_scene(name)
+        engine.set_colour((0, 100, 100))
+        return engine
+
+    def test_digits(self):
+        frame = self.scene('digits', datetime.datetime(2027, 1, 15, 1, 23, 45)).render()
+        palette = [tuple(int(c * 255 + 0.5) for c in colour)
+                   for colour in b.build_entry({'effect': 'digits'})['params']['colours']]
+        self.assertEqual(frame, [palette[d] for d in (0, 1, 2, 3, 4, 5)])
+
+    def test_pulse(self):
+        engine = self.scene('pulse', datetime.datetime(2027, 1, 15, 1, 23, 45))
+        rest = engine.render()
+        self.assertEqual(len(set(rest)), 1)
+        self.time.pass_(1)
+        frame = engine.render()
+        self.assertEqual(frame[:5], rest[:5])
+        self.assertEqual(frame[5], (255, 0, 0))
+        self.time.pass_(0.9)
+        self.assertTrue(rest[5][0] < engine.render()[5][0] < 255)
+
+    def test_sweep_follows_the_seconds(self):
+        engine = self.scene('sweep')
+        brightest = []
+        for second in (8, 30, 52):
+            self.time.when = datetime.datetime(2027, 1, 15, 12, 30, second)
+            reds = [c[0] for c in engine.render()]
+            brightest.append(reds.index(max(reds)))
+        self.assertTrue(brightest[0] < brightest[1] < brightest[2], brightest)
+
+    def test_daylight(self):
+        self.write({'scenes': {'d': {'effect': 'daylight', 'times': [
+            ['18:00', '#000000'], ['06:00', '#ff0000']]}}})
+        engine = self.scene('d')
+        for hour, red in ((6, 255), (12, 128), (18, 0), (0, 128)):
+            self.time.when = datetime.datetime(2027, 1, 15, hour)
+            self.assertEqual(engine.render()[0], (red, 0, 0), hour)
+
+    def test_bad_times(self):
+        for times in ([], 'x', [['25:00', '#000000']], [['06:00']], [[6, '#000000']]):
+            with self.assertRaises(ValueError):
+                b.build_entry({'effect': 'daylight', 'times': times})
+
+
+AMBER, GREEN, RED, NO_DATA = (255, 140, 0), (0, 255, 0), (255, 0, 0), (0, 0, 96)
+
+
+class SolarTests(EngineCase):
+    def setUp(self):
+        EngineCase.setUp(self)
+        self.e = self.engine()
+        self.e.set_hourly_sweep(False)
+        self.e.set_scene('solar')
+        self.faint = 0.04 ** (1 / b.GAMMA)
+
+    def show(self, watts):
+        self.e.set_surplus(watts)
+        return self.advance(self.e, 6, step=0.1)
+
+    def bar(self, colour, *lit):
+        lit = list(lit) + [0] * (6 - len(lit))
+        return [tuple(int(c * (self.faint + (1 - self.faint) * f) + 0.5) for c in colour)
+                for f in lit]
+
+    def assertNear(self, frame, expected):
+        for got, want in zip(frame, expected):
+            self.assertLessEqual(max(abs(x - y) for x, y in zip(got, want)), 1, (frame, expected))
+
+    def test_levels(self):
+        self.assertNear(self.show(-3000), [RED] * 6)
+        self.assertNear(self.show(-250), self.bar(RED, 0.5))
+        self.assertNear(self.show(0), self.bar(AMBER))
+        self.assertNear(self.show(125), self.bar(AMBER, 0.5))
+        self.assertNear(self.show(750), self.bar(AMBER, 1, 1, 1))
+        self.assertNear(self.show(1499), self.bar(AMBER, 1, 1, 1, 1, 1, 0.996))
+        self.assertNear(self.show(1500), [GREEN] * 6)
+        self.assertNear(self.show(1450), [GREEN] * 6)
+        self.assertNear(self.show(1399), self.bar(AMBER, 1, 1, 1, 1, 1, 0.596))
+        self.assertNear(self.show(1450), self.bar(AMBER, 1, 1, 1, 1, 1, 0.8))
+
+    def test_faint_glow_survives_gamma_at_default_brightness(self):
+        self.e.set_brightness(50)
+        unlit = self.show(0)[5]
+        self.assertGreaterEqual(int(round((unlit[0] / 255.0) ** b.GAMMA * 255)), 1)
+
+    def test_smooth_change(self):
+        self.show(0)
+        self.e.set_surplus(1500)
+        self.assertNear([self.e.render()[0]], self.bar(AMBER))
+        half = self.advance(self.e, 0.5)[5]
+        self.assertTrue(0 < half[1] < 255, half)
+        self.assertGreater(self.advance(self.e, 1.5)[5][1], 240)
+
+    def test_no_data_and_stale(self):
+        self.assertEqual(self.e.render(), [NO_DATA] * 6)
+        self.show(1600)
+        self.time.pass_(590)
+        self.assertNear(self.advance(self.e, 3), [GREEN] * 6)
+        self.time.pass_(2)
+        self.assertNear(self.advance(self.e, 6, step=0.1), [NO_DATA] * 6)
+        self.assertNear(self.show(1450), self.bar(AMBER, 1, 1, 1, 1, 1, 0.8))
+
+
+class AlertTests(EngineCase):
+    def setUp(self):
+        EngineCase.setUp(self)
+        self.write({'alerts': {
+            'red': {'effect': 'solid', 'colours': ['#ff0000'], 'duration': 2},
+            'green': {'effect': 'solid', 'colours': ['#00ff00'], 'duration': 2},
+            'night': {'effect': 'solid', 'colours': ['#ff0000'], 'duration': 2,
+                      'in_lowpower': True}}})
+        self.e = self.engine()
+        self.e.set_colour((240, 100, 100))
+        self.blue, self.red = [(0, 0, 255)] * 6, [(255, 0, 0)] * 6
+
+    def test_start_and_expiry(self):
+        self.e.set_alert('red')
+        self.assertEqual(self.e.render(), self.red)
+        self.assertEqual(self.advance(self.e, 1.9), self.red)
+        self.assertEqual(self.advance(self.e, 0.2), self.blue)
+        self.assertIsNone(self.e.playing())
+
+    def test_cancel_and_replace(self):
+        self.e.set_alert('red')
+        self.advance(self.e, 1.5)
+        self.e.set_alert('green')
+        self.assertEqual(self.advance(self.e, 1.5), [(0, 255, 0)] * 6)
+        self.e.set_alert('off')
+        self.assertEqual(self.e.render(), self.blue)
+
+    def test_brightness_applies(self):
+        self.e.set_brightness(0)
+        self.e.set_alert('red')
+        self.assertEqual(self.e.render(), [(0, 0, 0)] * 6)
+
+    def test_low_power(self):
+        self.e.set_alert('red')
+        self.assertEqual(self.e.render(low_power=True), [(0, 0, 0)] * 6)
+        self.e.set_alert('night')
+        self.assertEqual(self.e.render(low_power=True), self.red)
+
+    def test_unknown(self):
+        with self.assertRaises(ValueError):
+            self.e.set_alert('nope')
+
+    def test_alert_needs_duration_and_sweep_once_is_alert_only(self):
+        with self.assertRaises(ValueError):
+            b.build_entry({'effect': 'flash'}, alert=True)
+        with self.assertRaises(ValueError):
+            b.build_entry({'effect': 'sweep_once'})
+
+    def test_flash_follows_speed(self):
+        self.e.set_alert('doorbell')
+        self.e.render()
+        self.assertEqual(self.advance(self.e, 0.32), [(0, 0, 0)] * 6)
+        self.e.set_speed(200)
+        self.e.set_alert('doorbell')
+        self.e.render()
+        self.assertEqual(self.advance(self.e, 0.16), [(0, 0, 0)] * 6)
+
+
+class HourlySweepTests(EngineCase):
+    def setUp(self):
+        EngineCase.setUp(self)
+        self.time.when = datetime.datetime(2027, 1, 15, 12, 59, 59)
+        self.e = self.engine()
+        self.e.set_colour((240, 100, 100))
+
+    def over_the_hour(self, **kw):
+        self.e.render(**kw)
+        self.advance(self.e, 2.5, **kw)
+        return self.e.playing()
+
+    def test_plays_when_the_hour_changes(self):
+        self.assertEqual(self.over_the_hour(), 'hourly_sweep')
+        frame = self.e.render()
+        self.assertTrue(any(c[0] > 0 for c in frame), frame)    # white glow
+        self.assertIn((0, 0, 255), frame)                       # over the scene
+        self.assertEqual(self.advance(self.e, 3), [(0, 0, 255)] * 6)
+        self.assertIsNone(self.e.playing())
+
+    def test_glow_crosses_left_to_right(self):
+        self.e.set_alert('hourly_sweep')
+        self.e.render()
+        brightest = []
+        for _ in range(3):
+            reds = [c[0] for c in self.advance(self.e, 0.72)]
+            brightest.append(reds.index(max(reds)))
+        self.assertTrue(brightest[0] < brightest[1] < brightest[2], brightest)
+
+    def test_not_at_startup(self):
+        self.time.when = datetime.datetime(2027, 1, 15, 13, 0, 0)
+        self.e.render()
+        self.assertIsNone(self.e.playing())
+
+    def test_not_when_switched_off_but_can_be_asked_for(self):
+        self.e.set_hourly_sweep(False)
+        self.assertIsNone(self.over_the_hour())
+        self.e.set_hourly_sweep(True)       # no late sweep
+        self.e.render()
+        self.assertIsNone(self.e.playing())
+        self.e.set_hourly_sweep(False)
+        self.e.set_alert('hourly_sweep')
+        self.assertEqual(self.e.playing(), 'hourly_sweep')
+
+    def test_dark_in_low_power(self):
+        self.e.render(low_power=True)
+        for _ in range(100):
+            self.time.pass_(0.04)
+            self.assertEqual(self.e.render(low_power=True), [(0, 0, 0)] * 6)
+        self.time.pass_(5)
+        self.e.render()
+        self.assertIsNone(self.e.playing())     # nor on leaving it
+
+    def test_does_not_interrupt_another_alert(self):
+        self.e.set_alert('warning')
+        self.assertEqual(self.over_the_hour(), 'warning')
 
 
 if __name__ == '__main__':
