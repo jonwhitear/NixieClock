@@ -44,7 +44,7 @@ _TIME = re.compile(r'^([01]\d|2[0-3]):([0-5]\d)\Z')
 _HEX = re.compile(r'^#?([0-9a-fA-F]{6})\Z')
 
 # Python 2 has no monotonic clock.
-_monotonic = getattr(time, 'monotonic', time.time)
+monotonic = getattr(time, 'monotonic', time.time)
 try:
     _STRINGS = (basestring,)        # Python 2: json gives unicode
 except NameError:
@@ -518,7 +518,7 @@ class Engine(object):
     """The backlight's settings and animation. Thread safe: the setters are
     called from other threads while render() runs."""
 
-    def __init__(self, clock=_monotonic, seed=None, now=datetime.datetime.now,
+    def __init__(self, clock=monotonic, seed=None, now=datetime.datetime.now,
                  shipped_path=SHIPPED_SCENES, user_path=USER_SCENES):
         self.clock = clock
         self.now = now

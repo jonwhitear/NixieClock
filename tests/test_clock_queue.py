@@ -187,6 +187,27 @@ class SpiTests(unittest.TestCase):
         self.leds.show(c.LEDS_OFF, False)
         self.assertEqual(len(self.writes), 3)
 
+    def test_thread_renders_at_the_frame_rate(self):
+        fresh_lights()
+        frames = []
+
+        def slow_render(low_power):
+            frames.append(1)
+            time.sleep(0.02)        # half a frame's worth of work
+            return c.LEDS_OFF
+
+        c.lights.render = slow_render
+        c.MyBacklight = self.leds
+        c.exit_event.clear()
+        t = c.backlightThread()
+        t.start()
+        time.sleep(1)
+        c.exit_event.set()
+        t.join(2)
+        c.exit_event.clear()
+        # 25 a second; sleeping a full frame after each would give about 17
+        self.assertTrue(20 <= len(frames) <= 27, len(frames))
+
     def test_thread_switches_the_leds_off_on_exit(self):
         fresh_lights()
         c.MyBacklight = self.leds

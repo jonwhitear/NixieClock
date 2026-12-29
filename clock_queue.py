@@ -363,17 +363,20 @@ class backlightThread (threading.Thread):
     def run(self):
         print("BACKLIGHT thread: run")
 
-        interval = 1.0 / LED_FPS
-        since_refresh = LED_REFRESH
+        frame_due = refresh_due = backlight.monotonic()
         while not exit_event.is_set():
-            refresh = since_refresh >= LED_REFRESH
+            now = backlight.monotonic()
+            refresh = now >= refresh_due
+            if refresh:
+                refresh_due = now + LED_REFRESH
             try:
                 MyBacklight.show(lights.render(mode == 'lowpower'), refresh)
             except Exception as e:     # never let the backlight stop for good
                 print("Backlight error:", repr(e))
                 exit_event.wait(1)
-            since_refresh = interval if refresh else since_refresh + interval
-            exit_event.wait(interval)
+            # aim for the next frame time, so that the work doesn't slow the rate
+            frame_due = max(frame_due + 1.0 / LED_FPS, backlight.monotonic())
+            exit_event.wait(frame_due - backlight.monotonic())
 
         # the LEDs hold their last colour, so switch them off
         MyBacklight.show(LEDS_OFF)
