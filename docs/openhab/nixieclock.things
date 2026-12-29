@@ -1,4 +1,4 @@
-// Nixie Clock over MQTT. See docs/MQTT.md.
+// Nixie Clock over MQTT. See docs/MQTT.md. NOT TESTED on a live openHAB system.
 // Assumes you already have a broker bridge, e.g.:
 //   Bridge mqtt:broker:mosquitto [ host="mosquitto.local", secure=false, username="openhab", password="..." ]
 // Change "mqtt:broker:mosquitto" below to your bridge's UID, and "nixieclock" if you set NIXIE_MQTT_BASE.
@@ -9,12 +9,17 @@ Thing mqtt:topic:nixieclock "Nixie Clock" (mqtt:broker:mosquitto) [
     payloadNotAvailable="offline"
 ] {
     Channels:
-        Type dimmer : red      "Backlight red"   [ stateTopic="nixieclock/dutycycle/red",   commandTopic="nixieclock/dutycycle/red/set",   min=0, max=100, step=1 ]
-        Type dimmer : green    "Backlight green" [ stateTopic="nixieclock/dutycycle/green", commandTopic="nixieclock/dutycycle/green/set", min=0, max=100, step=1 ]
-        Type dimmer : blue     "Backlight blue"  [ stateTopic="nixieclock/dutycycle/blue",  commandTopic="nixieclock/dutycycle/blue/set",  min=0, max=100, step=1 ]
-        // Command-only: sets all three colours at once (the clock reports each colour separately).
-        Type dimmer : backlight "Backlight (all)" [ commandTopic="nixieclock/dutycycle/all/set", min=0, max=100, step=1 ]
-        Type switch : lowpower "Low power mode"  [ stateTopic="nixieclock/mode", commandTopic="nixieclock/mode/set", on="lowpower", off="normal" ]
-        Type number : onDelay  "Tube on time (s)"  [ stateTopic="nixieclock/delay/on",  commandTopic="nixieclock/delay/on/set" ]
-        Type number : offDelay "Tube off time (s)" [ stateTopic="nixieclock/delay/off", commandTopic="nixieclock/delay/off/set" ]
+        Type string : scene      "Backlight scene"      [ stateTopic="nixieclock/scene",      commandTopic="nixieclock/scene/set" ]
+        Type string : scenes     "Available scenes"     [ stateTopic="nixieclock/scenes" ]
+        Type color  : colour     "Backlight colour"     [ stateTopic="nixieclock/colour",     commandTopic="nixieclock/colour/set", colorMode="HSB" ]
+        Type dimmer : brightness "Backlight brightness" [ stateTopic="nixieclock/brightness", commandTopic="nixieclock/brightness/set", min=0, max=100, step=1 ]
+        Type number : speed      "Backlight speed"      [ stateTopic="nixieclock/speed",      commandTopic="nixieclock/speed/set", min=10, max=400 ]
+        Type switch : hourlySweep "Hourly sweep"        [ stateTopic="nixieclock/hourly_sweep", commandTopic="nixieclock/hourly_sweep/set", on="ON", off="OFF" ]
+        // Command-only: an alert name, or "off".
+        Type string : alert      "Backlight alert"      [ commandTopic="nixieclock/alert/set" ]
+        // Command-only: watts, negative = importing.
+        Type number : surplus    "Solar surplus"        [ commandTopic="nixieclock/solar/surplus/set" ]
+        Type switch : lowpower   "Low power mode"       [ stateTopic="nixieclock/mode", commandTopic="nixieclock/mode/set", on="lowpower", off="normal" ]
+        Type number : onDelay    "Tube on time (s)"     [ stateTopic="nixieclock/delay/on",  commandTopic="nixieclock/delay/on/set" ]
+        Type number : offDelay   "Tube off time (s)"    [ stateTopic="nixieclock/delay/off", commandTopic="nixieclock/delay/off/set" ]
 }

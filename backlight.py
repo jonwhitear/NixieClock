@@ -82,7 +82,7 @@ def parse_colour(raw):
     text = raw.strip()
     if ',' not in text:
         h, s, v = colorsys.rgb_to_hsv(*hex_to_rgb(text))
-        return (round(h * 360, 1), round(s * 100, 1), round(v * 100, 1))
+        return (int(round(h * 360)), int(round(s * 100)), int(round(v * 100)))
     parts = text.split(',')
     if len(parts) != 3:
         raise ValueError("Invalid Colour")
@@ -90,7 +90,7 @@ def parse_colour(raw):
     for value, high in zip(values, (360, 100, 100)):
         if not 0 <= value <= high:
             raise ValueError("Invalid Colour")
-    return tuple(round(v, 1) for v in values)
+    return tuple(int(round(v)) for v in values)    # whole numbers, as openHAB sends
 
 
 def format_colour(hsb):

@@ -28,4 +28,8 @@ excluded). `clock_queue.py` is updated for them but has only run against stand-i
       check the HV test point with a meter before touching anything.
 - [ ] Check the default-low behaviour of GPIO 18, 19 and 23 at reset.
 - [ ] Tune the 12k anode resistors.
-- [ ] Check the LED colour order (`LED_ORDER` in `clock_queue.py`) and that the digits stay steady while the LEDs update.
+- [ ] Check the LED colour order (`LED_ORDER` in `clock_queue.py`).
+- [ ] Digits stay steady while the LEDs update 25 times a second (lower `LED_FPS` in `clock_queue.py` if not).
+- [ ] LEDs run left to right: try the `gradient` or `digits` scene.
+- [ ] Gamma looks right: fades look even (`GAMMA` in `backlight.py`), and the `solar` scene's faint glow is visible
+      (its `glow` setting in `scenes.json`).
