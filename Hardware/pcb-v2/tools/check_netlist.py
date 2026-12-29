@@ -127,16 +127,14 @@ def main(sch):
             notes.append('clock_queue.py MyAnodePin[%d] = %s but the board uses GPIO %d: update the code when the board is final'
                          % (k, anodes.get(k), want[k]))
 
-    # 5. addressable LEDs: GPIO 10 -> U4 -> R2 -> LED6 -> ... -> LED1. Header: 1 data in, 2 +5 V, 3 data out, 4 GND
+    # 5. LED data: GPIO 10 -> U4 -> R2 -> J5 pin 3, which the LED board plugs into (check_led_board.py checks that side)
     check(nets[net_of(nets, 'U4', '7')] == {('U4', '7'), ('R2', '1')}, 'level shifter output goes to the series resistor')
-    check(nets[net_of(nets, 'R2', '2')] == {('R2', '2'), ('LED6', '1')}, 'series resistor feeds LED6, the first in the chain')
-    for n in range(2, 7):
-        check(nets[net_of(nets, 'LED%d' % n, '3')] == {('LED%d' % n, '3'), ('LED%d' % (n - 1), '1')},
-              'LED%d data out should feed LED%d data in' % (n, n - 1))
-    for n in range(1, 7):
-        check(('LED%d' % n, '2') in nets['+5V'] and ('LED%d' % n, '4') in nets['GND'], 'LED%d power' % n)
-        check(('CL%d' % n, '1') in nets['+5V'] and ('CL%d' % n, '2') in nets['GND'], 'CL%d decoupling' % n)
+    check(nets[net_of(nets, 'R2', '2')] == {('R2', '2'), ('J5', '3')}, 'series resistor feeds the LED board socket')
     check(('U4', '6') in nets['+5V'] and all(('U4', p) in nets['GND'] for p in ('3', '4')), 'level shifter power and unused input')
+    for ref, pins in (('J4', ('1', '3')), ('J5', ('1',))):
+        check(all((ref, p) in nets['+5V'] for p in pins), '%s +5 V pins' % ref)
+    for ref, pins in (('J4', ('2', '4')), ('J5', ('2', '4'))):
+        check(all((ref, p) in nets['GND'] for p in pins), '%s ground pins' % ref)
 
     # 6. rails
     check(('J3', '2') in nets['+5V'] and ('J3', '4') in nets['+5V'], 'Pi 5 V pins 2 and 4 must be on +5V')

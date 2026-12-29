@@ -296,16 +296,6 @@ def anode_switch(i, name, sel, ax, ay):
     W('ANBUS_' + name, (cxp, cyp + 2.54), (cxp + 7.62, cyp + 2.54), label=(cxp + 7.62, cyp + 2.54, 0))
 
 
-def led_unit(n, lx, ly):
-    """One addressable LED (APA106 / PL9823 type) on its own lead. Header: 1 data in, 2 +5 V, 3 data out, 4 GND."""
-    nets = {'1': 'LED_D%d' % n, '2': '+5V', '4': 'GND'}
-    if n > 1:
-        nets['3'] = 'LED_D%d' % (n - 1)          # the chain runs LED6 -> LED1, left to right on the board
-    add('LED%d' % n, 'Connector_Generic', 'Conn_01x04', 'LED lead', 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
-        nets, lx, ly, 'Lead to an addressable 5 mm RGB LED', rails='side')
-    add('CL%d' % n, 'Device', 'C', '100nF', C_FP, {'1': '+5V', '2': 'GND'}, lx + 20.32, ly)
-
-
 def build():
     # ---- power input: one 5 V supply feeds the Pi, the LEDs, the K155ID1 chips and the HV module
     add('J1', 'Connector_Generic', 'Conn_01x02', '5V DC in', 'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal',
@@ -394,9 +384,12 @@ def build():
                 seg(net, (xd, ty), (P(t, str(dig))[0], ty))
             LABELS.append(dict(text=net, x=round(x0 + 2.54, 4), y=y0, angle=0))
 
-    # ---- LED backlight: 6 addressable RGB LEDs on one data line, buffered from 3.3 V to 5 V
-    for n in range(1, 7):
-        led_unit(n, 85 + 52 * (n - 1), 345)
+    # ---- LED backlight: data line buffered from 3.3 V to 5 V, and the sockets for the LED board
+    # the LEDs are on their own board (gen_led_board.py), which plugs into these sockets. Both sockets carry power
+    for ref, x, nets in (('J4', 150, {'1': '+5V', '2': 'GND', '3': '+5V', '4': 'GND'}),
+                         ('J5', 220, {'1': '+5V', '2': 'GND', '3': 'LED_D6', '4': 'GND'})):
+        add(ref, 'Connector_Generic', 'Conn_01x04', 'LED board', 'Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
+            nets, x, 345, 'Socket for the LED board', rails='side')
     # TC4427 MOSFET driver used as a level shifter: its inputs accept 3.3 V (2.4 V minimum high). Channel B is unused
     add('U4', 'Driver_FET', 'TC4427xOA', 'TC4427CPA', 'Package_DIP:DIP-8_W7.62mm_Socket',
         {'2': 'LED_DATA', '3': 'GND', '4': 'GND', '6': '+5V', '7': 'LED_BUF'}, 450, 345,
@@ -683,7 +676,7 @@ NOTES = [('POWER INPUT (single 5 V supply)', 25, 30), ('HIGH VOLTAGE MODULE + TE
          ('ANODE SWITCH: TENS TUBES (NX2, NX4, NX6)', 375, 22),
          ('SECONDS: driver U1, tubes NX1 (units) and NX2 (tens)', 30, 148),
          ('MINUTES: driver U2, tubes NX3 and NX4', 220, 148), ('HOURS: driver U3, tubes NX5 and NX6', 410, 148),
-         ('LED BACKLIGHT: 6 addressable RGB LEDs on one data line (LED6 first)', 30, 300)]
+         ('LED BACKLIGHT: data buffer and the sockets for the LED board', 30, 300)]
 
 
 _tube = None

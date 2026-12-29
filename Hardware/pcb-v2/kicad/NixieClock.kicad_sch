@@ -5068,10 +5068,6 @@
 		(uuid "ff6bb1c3-949b-5df5-bf17-5eda726940f2")
 	)
 	(no_connect
-		(at 80.01 347.98)
-		(uuid "0434880e-57a8-5d83-8e52-016e1e54a061")
-	)
-	(no_connect
 		(at 740.41 127)
 		(uuid "08510062-603f-5f12-873c-98ef4d0f1d8a")
 	)
@@ -5197,16 +5193,6 @@
 	)
 	(wire
 		(pts
-			(xy 365.76 349.25) (xy 365.76 351.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "044632c8-51fd-5ef2-bb47-5f5127495d74")
-	)
-	(wire
-		(pts
 			(xy 102.87 227.33) (xy 130.81 227.33)
 		)
 		(stroke
@@ -5267,7 +5253,7 @@
 	)
 	(wire
 		(pts
-			(xy 105.41 349.25) (xy 105.41 351.79)
+			(xy 214.63 342.9) (xy 212.09 342.9)
 		)
 		(stroke
 			(width 0)
@@ -5437,16 +5423,6 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 349.25) (xy 261.62 351.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "166af1da-0615-529e-b3ae-2923ddd808e6")
-	)
-	(wire
-		(pts
 			(xy 303.53 182.88) (xy 334.01 182.88)
 		)
 		(stroke
@@ -5557,16 +5533,6 @@
 	)
 	(wire
 		(pts
-			(xy 340.36 350.52) (xy 337.82 350.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "20f684a6-28fd-54ae-abf9-20eeac96baa6")
-	)
-	(wire
-		(pts
 			(xy 118.11 187.96) (xy 143.51 187.96)
 		)
 		(stroke
@@ -5584,16 +5550,6 @@
 			(type default)
 		)
 		(uuid "2505248d-2f6d-5562-8c3d-d0e5740f7fc0")
-	)
-	(wire
-		(pts
-			(xy 365.76 341.63) (xy 365.76 339.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2505248d-2f6d-5562-8c3d-d0e5740f7fc1")
 	)
 	(wire
 		(pts
@@ -5697,16 +5653,6 @@
 	)
 	(wire
 		(pts
-			(xy 184.15 345.44) (xy 181.61 345.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2add63c1-ad0e-588b-9837-5f2f5fa6afac")
-	)
-	(wire
-		(pts
 			(xy 543.56 229.87) (xy 546.1 229.87)
 		)
 		(stroke
@@ -5757,7 +5703,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 345.44) (xy 77.47 345.44)
+			(xy 144.78 345.44) (xy 142.24 345.44)
 		)
 		(stroke
 			(width 0)
@@ -5874,16 +5820,6 @@
 			(type default)
 		)
 		(uuid "380d271e-f334-5944-89a6-0a7dd2633c10")
-	)
-	(wire
-		(pts
-			(xy 184.15 342.9) (xy 181.61 342.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3e6c43c7-7620-5967-b913-7eac4e5ef7c2")
 	)
 	(wire
 		(pts
@@ -6017,16 +5953,6 @@
 	)
 	(wire
 		(pts
-			(xy 184.15 347.98) (xy 181.61 347.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4f7f5a4f-a978-55da-8194-469b677fff1b")
-	)
-	(wire
-		(pts
 			(xy 323.85 54.61) (xy 323.85 52.07)
 		)
 		(stroke
@@ -6034,16 +5960,6 @@
 			(type default)
 		)
 		(uuid "50921dc8-2e11-58af-bbd3-9078bde9f3b7")
-	)
-	(wire
-		(pts
-			(xy 236.22 345.44) (xy 233.68 345.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "50921dc8-2e11-58af-bbd3-9078bde9f3b8")
 	)
 	(wire
 		(pts
@@ -6237,16 +6153,6 @@
 	)
 	(wire
 		(pts
-			(xy 209.55 341.63) (xy 209.55 339.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "644a3f57-4e08-5dcd-9844-6b47baa62403")
-	)
-	(wire
-		(pts
 			(xy 543.56 186.69) (xy 546.1 186.69)
 		)
 		(stroke
@@ -6274,16 +6180,6 @@
 			(type default)
 		)
 		(uuid "672d7ff7-56b1-51b4-bf73-afcd7690fba6")
-	)
-	(wire
-		(pts
-			(xy 288.29 345.44) (xy 285.75 345.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "672d7ff7-56b1-51b4-bf73-afcd7690fba7")
 	)
 	(wire
 		(pts
@@ -6397,16 +6293,6 @@
 	)
 	(wire
 		(pts
-			(xy 209.55 349.25) (xy 209.55 351.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6eefac6a-e6af-5de3-a21b-3c5cd6bf62e2")
-	)
-	(wire
-		(pts
 			(xy 57.15 207.01) (xy 54.61 207.01)
 		)
 		(stroke
@@ -6414,16 +6300,6 @@
 			(type default)
 		)
 		(uuid "6f8cfb3d-3c2c-54a1-aa86-f980aad1ea1b")
-	)
-	(wire
-		(pts
-			(xy 313.69 349.25) (xy 313.69 351.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6f8cfb3d-3c2c-54a1-aa86-f980aad1ea1c")
 	)
 	(wire
 		(pts
@@ -6497,7 +6373,7 @@
 	)
 	(wire
 		(pts
-			(xy 105.41 341.63) (xy 105.41 339.09)
+			(xy 144.78 350.52) (xy 142.24 350.52)
 		)
 		(stroke
 			(width 0)
@@ -6567,16 +6443,6 @@
 	)
 	(wire
 		(pts
-			(xy 340.36 345.44) (xy 337.82 345.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7c9171a4-65ff-5ace-8de4-acf80dba681d")
-	)
-	(wire
-		(pts
 			(xy 313.69 193.04) (xy 313.69 236.22)
 		)
 		(stroke
@@ -6597,16 +6463,6 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 341.63) (xy 261.62 339.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7ec63ab8-478d-55aa-8e93-215e2a10d3c9")
-	)
-	(wire
-		(pts
 			(xy 502.92 193.04) (xy 523.24 193.04)
 		)
 		(stroke
@@ -6624,16 +6480,6 @@
 			(type default)
 		)
 		(uuid "810a1ee0-aec3-59e2-8bfb-f32d461198ff")
-	)
-	(wire
-		(pts
-			(xy 236.22 342.9) (xy 233.68 342.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "810a1ee0-aec3-59e2-8bfb-f32d46119900")
 	)
 	(wire
 		(pts
@@ -6737,16 +6583,6 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 350.52) (xy 129.54 350.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8fa7f805-903d-5d34-af6c-560fef7a9943")
-	)
-	(wire
-		(pts
 			(xy 303.53 44.45) (xy 323.85 44.45)
 		)
 		(stroke
@@ -6754,16 +6590,6 @@
 			(type default)
 		)
 		(uuid "903d6aa8-011c-5bda-9aca-c71f5dc2cadc")
-	)
-	(wire
-		(pts
-			(xy 157.48 349.25) (xy 157.48 351.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "90922ef6-0d98-5550-84b8-97fa4937c7c9")
 	)
 	(wire
 		(pts
@@ -6897,7 +6723,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 345.44) (xy 129.54 345.44)
+			(xy 214.63 347.98) (xy 212.09 347.98)
 		)
 		(stroke
 			(width 0)
@@ -6957,26 +6783,6 @@
 	)
 	(wire
 		(pts
-			(xy 288.29 342.9) (xy 285.75 342.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "abf9c06c-4d22-56bd-80cf-f77dff4fb513")
-	)
-	(wire
-		(pts
-			(xy 157.48 341.63) (xy 157.48 339.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ac60f8b2-4d08-5f49-98af-5fb3cbfd41c7")
-	)
-	(wire
-		(pts
 			(xy 80.01 181.61) (xy 80.01 179.07)
 		)
 		(stroke
@@ -6984,16 +6790,6 @@
 			(type default)
 		)
 		(uuid "ace9b30d-6c2d-5f41-aa96-cdff7567ea13")
-	)
-	(wire
-		(pts
-			(xy 288.29 350.52) (xy 285.75 350.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ace9b30d-6c2d-5f41-aa96-cdff7567ea14")
 	)
 	(wire
 		(pts
@@ -7094,16 +6890,6 @@
 			(type default)
 		)
 		(uuid "b3cba103-d188-5826-b400-17f17f3fd533")
-	)
-	(wire
-		(pts
-			(xy 288.29 347.98) (xy 285.75 347.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b3cba103-d188-5826-b400-17f17f3fd534")
 	)
 	(wire
 		(pts
@@ -7267,16 +7053,6 @@
 	)
 	(wire
 		(pts
-			(xy 236.22 350.52) (xy 233.68 350.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c1ec8348-0fb6-58c3-ac69-9e7497f87aa6")
-	)
-	(wire
-		(pts
 			(xy 480.06 172.72) (xy 480.06 175.26)
 		)
 		(stroke
@@ -7397,16 +7173,6 @@
 	)
 	(wire
 		(pts
-			(xy 184.15 350.52) (xy 181.61 350.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c960dfdb-58d7-525a-9741-7c0e927fa411")
-	)
-	(wire
-		(pts
 			(xy 133.35 246.38) (xy 143.51 246.38)
 		)
 		(stroke
@@ -7457,17 +7223,7 @@
 	)
 	(wire
 		(pts
-			(xy 313.69 341.63) (xy 313.69 339.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d2b374fb-d81e-54f8-a783-752d3d2885cd")
-	)
-	(wire
-		(pts
-			(xy 132.08 342.9) (xy 129.54 342.9)
+			(xy 214.63 345.44) (xy 212.09 345.44)
 		)
 		(stroke
 			(width 0)
@@ -7487,7 +7243,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 350.52) (xy 77.47 350.52)
+			(xy 144.78 347.98) (xy 142.24 347.98)
 		)
 		(stroke
 			(width 0)
@@ -7514,16 +7270,6 @@
 			(type default)
 		)
 		(uuid "d7291a35-6b42-5e45-8beb-7f8b9e30d655")
-	)
-	(wire
-		(pts
-			(xy 236.22 347.98) (xy 233.68 347.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d7291a35-6b42-5e45-8beb-7f8b9e30d656")
 	)
 	(wire
 		(pts
@@ -7644,16 +7390,6 @@
 			(type default)
 		)
 		(uuid "e1c409c7-e81e-560b-83cb-d0345481d6dc")
-	)
-	(wire
-		(pts
-			(xy 340.36 342.9) (xy 337.82 342.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e1c409c7-e81e-560b-83cb-d0345481d6dd")
 	)
 	(wire
 		(pts
@@ -7847,7 +7583,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 347.98) (xy 129.54 347.98)
+			(xy 214.63 350.52) (xy 212.09 350.52)
 		)
 		(stroke
 			(width 0)
@@ -7857,7 +7593,7 @@
 	)
 	(wire
 		(pts
-			(xy 80.01 342.9) (xy 77.47 342.9)
+			(xy 144.78 342.9) (xy 142.24 342.9)
 		)
 		(stroke
 			(width 0)
@@ -7894,16 +7630,6 @@
 			(type default)
 		)
 		(uuid "fae6bfd5-ad16-542d-9b4a-63b980b5f402")
-	)
-	(wire
-		(pts
-			(xy 340.36 347.98) (xy 337.82 347.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fae6bfd5-ad16-542d-9b4a-63b980b5f403")
 	)
 	(wire
 		(pts
@@ -7974,16 +7700,6 @@
 			(justify left bottom)
 		)
 		(uuid "0de49009-8948-5452-9ffe-453ab6318609")
-	)
-	(label "LED_D5"
-		(at 285.75 342.9 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "13a2dde8-365b-5941-b415-d5ad5ca5db24")
 	)
 	(label "S_B0"
 		(at 54.61 207.01 180)
@@ -8075,8 +7791,8 @@
 		)
 		(uuid "2c5c3ca0-8eff-50b5-9d98-b655baafb14d")
 	)
-	(label "LED_D1"
-		(at 77.47 342.9 180)
+	(label "LED_D6"
+		(at 212.09 347.98 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -8094,16 +7810,6 @@
 			(justify left bottom)
 		)
 		(uuid "2d0931e4-8958-5b82-8e12-2df8734909b3")
-	)
-	(label "LED_D3"
-		(at 181.61 342.9 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "2f26ab2c-23d1-5bed-8b5e-04269cfa1619")
 	)
 	(label "LED_DATA"
 		(at 737.87 129.54 180)
@@ -8164,16 +7870,6 @@
 			(justify right bottom)
 		)
 		(uuid "4425fca3-ec13-57b6-a15e-697ade832a81")
-	)
-	(label "LED_D2"
-		(at 181.61 347.98 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "4680b3be-6735-5272-9406-bf5072846846")
 	)
 	(label "H_B0"
 		(at 755.65 116.84 0)
@@ -8415,16 +8111,6 @@
 		)
 		(uuid "79a8d0c4-3db4-5cc1-b0ff-749abcbe1402")
 	)
-	(label "LED_D2"
-		(at 129.54 342.9 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "79a8d0c4-3db4-5cc1-b0ff-749abcbe1403")
-	)
 	(label "KH4"
 		(at 485.14 212.09 0)
 		(effects
@@ -8494,16 +8180,6 @@
 			(justify left bottom)
 		)
 		(uuid "863b57c8-112e-5c10-a7b7-ed1d8b93ae8d")
-	)
-	(label "LED_D4"
-		(at 285.75 347.98 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "8e24b54b-af8c-5001-8ce2-fe4a9982f7df")
 	)
 	(label "ANBUS_T"
 		(at 452.12 69.85 0)
@@ -8595,26 +8271,6 @@
 		)
 		(uuid "9dce0f40-f53c-5108-bba2-7d7d00a5b1bc")
 	)
-	(label "LED_D1"
-		(at 129.54 347.98 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "9deb890c-af68-514a-bd2e-884caf00aa86")
-	)
-	(label "LED_D3"
-		(at 233.68 347.98 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "a4f3693d-6803-5de3-b35a-6b6d1a82a090")
-	)
 	(label "KS3"
 		(at 105.41 207.01 0)
 		(effects
@@ -8634,16 +8290,6 @@
 			(justify left bottom)
 		)
 		(uuid "a75b4859-ae19-5af1-a8a5-0ea3cf16b9d8")
-	)
-	(label "LED_D5"
-		(at 337.82 347.98 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "a8fffb44-8721-5d4c-871f-f410c822f510")
 	)
 	(label "KS6"
 		(at 105.41 222.25 0)
@@ -8785,16 +8431,6 @@
 		)
 		(uuid "d05974df-21a3-5b44-962c-7c05ba7db06b")
 	)
-	(label "LED_D4"
-		(at 233.68 342.9 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "d115a48f-1ae2-5908-a97f-2e1fc97d31ab")
-	)
 	(label "QPB_U"
 		(at 331.47 58.73 90)
 		(effects
@@ -8884,16 +8520,6 @@
 			(justify right bottom)
 		)
 		(uuid "f4a0c2e0-0725-5ef7-bef3-ebb27b451cf3")
-	)
-	(label "LED_D6"
-		(at 337.82 342.9 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "f69332e9-3065-5a15-b002-a04120f42097")
 	)
 	(label "KH1"
 		(at 485.14 196.85 0)
@@ -9287,95 +8913,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 137.16 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "0a3dd070-e8ad-5a59-98c4-9856d77927ad")
-		(property "Reference" "LED2"
-			(at 137.16 339.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED lead"
-			(at 137.16 353.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-			(at 137.16 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 137.16 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Lead to an addressable 5 mm RGB LED"
-			(at 137.16 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "61b944d8-f310-5f51-85de-942120d61a11")
-		)
-		(pin "2"
-			(uuid "508f285c-6894-54d6-818b-f036384eb622")
-		)
-		(pin "3"
-			(uuid "1d8f9cd6-e1b9-5add-8d26-a72a51971adf")
-		)
-		(pin "4"
-			(uuid "a42d7bf4-ccd2-5be4-afba-c1cca29abb4e")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "LED2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
-		(at 337.82 350.52 270)
+		(at 212.09 350.52 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9383,9 +8922,9 @@
 		(on_board no)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "0c7c789c-af92-5707-af07-301a015e49b9")
-		(property "Reference" "#PWR222"
-			(at 325.755 350.52 90)
+		(uuid "100b7f9b-a2a7-51c4-a6cd-7e79c58182be")
+		(property "Reference" "#PWR207"
+			(at 200.025 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9396,7 +8935,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 330.581 350.52 90)
+			(at 204.851 350.52 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9406,7 +8945,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 337.82 350.52 90)
+			(at 212.09 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9417,7 +8956,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 337.82 350.52 90)
+			(at 212.09 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9428,84 +8967,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 337.82 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "7cbe9fc7-8417-5833-ae3d-24c903a2b6c4")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR222")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 157.48 339.09 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "100b7f9b-a2a7-51c4-a6cd-7e79c58182be")
-		(property "Reference" "#PWR207"
-			(at 157.48 342.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 157.48 335.534 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 157.48 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 157.48 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 157.48 339.09 0)
+			(at 212.09 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9682,164 +9144,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "CD4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 313.69 351.79 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "13c41989-1dfc-5c65-909f-158e40771766")
-		(property "Reference" "#PWR220"
-			(at 313.69 358.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 313.69 355.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 313.69 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 313.69 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 313.69 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "32d99b1f-35b4-59e6-92c1-e727bf6cdd35")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR220")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 157.48 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "14fdfdaa-030c-544e-b9a0-f1748ad248b5")
-		(property "Reference" "CL2"
-			(at 159.68 345.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 159.68 347.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 157.48 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 157.48 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 157.48 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "047a5106-191f-5848-b575-fd3e877d5b34")
-		)
-		(pin "2"
-			(uuid "ba2db700-ca16-5a89-ad74-1c4f8d7bff62")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "CL2")
 					(unit 1)
 				)
 			)
@@ -10272,85 +9576,8 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+5V")
-		(at 209.55 339.09 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "1b9e96fb-e87f-57d9-8f66-961e5ade4063")
-		(property "Reference" "#PWR211"
-			(at 209.55 342.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 209.55 335.534 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 209.55 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 209.55 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 209.55 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "8fbccb15-d740-528d-ba70-48be86da43f7")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR211")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
-		(at 77.47 350.52 270)
+		(at 142.24 345.44 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10360,7 +9587,7 @@
 		(dnp no)
 		(uuid "1c03dff5-4854-596a-8e60-8e218408548b")
 		(property "Reference" "#PWR202"
-			(at 65.405 350.52 90)
+			(at 130.175 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10371,7 +9598,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 70.231 350.52 90)
+			(at 135.001 345.44 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10381,7 +9608,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 77.47 350.52 90)
+			(at 142.24 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10392,7 +9619,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 77.47 350.52 90)
+			(at 142.24 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10403,7 +9630,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 77.47 350.52 90)
+			(at 142.24 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10427,7 +9654,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 77.47 345.44 90)
+		(at 142.24 342.9 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10437,7 +9664,7 @@
 		(dnp no)
 		(uuid "1d20d6f3-9cad-5612-8764-411b33e8cf0b")
 		(property "Reference" "#PWR201"
-			(at 84.709 345.44 90)
+			(at 149.479 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10448,7 +9675,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 70.7136 345.44 90)
+			(at 135.4836 342.9 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10458,7 +9685,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 77.47 345.44 90)
+			(at 142.24 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10469,7 +9696,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 77.47 345.44 90)
+			(at 142.24 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10480,7 +9707,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 77.47 345.44 90)
+			(at 142.24 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11084,7 +10311,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 129.54 345.44 90)
+		(at 212.09 342.9 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -11094,7 +10321,7 @@
 		(dnp no)
 		(uuid "288b10d0-04c0-58d4-b91c-6f050726755e")
 		(property "Reference" "#PWR205"
-			(at 136.779 345.44 90)
+			(at 219.329 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11105,7 +10332,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 122.7836 345.44 90)
+			(at 205.3336 342.9 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11115,7 +10342,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 129.54 345.44 90)
+			(at 212.09 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11126,7 +10353,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 129.54 345.44 90)
+			(at 212.09 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11137,7 +10364,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 129.54 345.44 90)
+			(at 212.09 342.9 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11239,7 +10466,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 105.41 339.09 0)
+		(at 142.24 347.98 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -11249,7 +10476,7 @@
 		(dnp no)
 		(uuid "2c5e7db3-70d1-5428-bda5-6aca3ff00860")
 		(property "Reference" "#PWR203"
-			(at 105.41 342.9 0)
+			(at 149.479 347.98 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11260,7 +10487,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 105.41 335.534 0)
+			(at 135.4836 347.98 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11270,7 +10497,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 105.41 339.09 0)
+			(at 142.24 347.98 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11281,7 +10508,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 105.41 339.09 0)
+			(at 142.24 347.98 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11292,7 +10519,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 105.41 339.09 0)
+			(at 142.24 347.98 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12615,93 +11842,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 85.09 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "49109d2f-c863-5435-8799-d64dfd9de3b7")
-		(property "Reference" "LED1"
-			(at 85.09 339.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED lead"
-			(at 85.09 353.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-			(at 85.09 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 85.09 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Lead to an addressable 5 mm RGB LED"
-			(at 85.09 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "d04f3c8e-89c7-52ba-bf7d-7592d4852551")
-		)
-		(pin "2"
-			(uuid "cb1a785b-f6a0-5960-b039-fa64efe2c526")
-		)
-		(pin "3"
-			(uuid "2c4faa90-5ad1-5a00-a0bf-9689374eeec6")
-		)
-		(pin "4"
-			(uuid "1f7fc1c6-d8e8-5f17-af93-4b6cfab2adb4")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "LED1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Transistor_BJT:MPSA92")
 		(at 441.96 62.23 0)
 		(mirror x)
@@ -13095,83 +12235,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 233.68 350.52 270)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "535b1abd-c094-5082-b2d0-ba3e434a0a36")
-		(property "Reference" "#PWR214"
-			(at 221.615 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 226.441 350.52 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 233.68 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 233.68 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 233.68 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "faf06d05-03a4-598c-a7b7-b93c1a006449")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR214")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R")
 		(at 339.09 73.66 0)
 		(unit 1)
@@ -13247,93 +12310,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "RD1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 189.23 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "57385d4e-ae04-54a8-b39c-b84633d5491c")
-		(property "Reference" "LED3"
-			(at 189.23 339.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED lead"
-			(at 189.23 353.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-			(at 189.23 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 189.23 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Lead to an addressable 5 mm RGB LED"
-			(at 189.23 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "6442f5da-1fc7-549c-8b78-357a1dd807f4")
-		)
-		(pin "2"
-			(uuid "d2f21093-e829-552e-b5dd-3ec5cdafc6d1")
-		)
-		(pin "3"
-			(uuid "4a403052-d90b-5652-b197-2c9503db6dc8")
-		)
-		(pin "4"
-			(uuid "b6a2502b-4a43-5263-a76b-1db982d4df7a")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "LED3")
 					(unit 1)
 				)
 			)
@@ -13721,83 +12697,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+5V")
-		(at 285.75 345.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "61851b64-01db-5c85-8896-eab6afc651b9")
-		(property "Reference" "#PWR217"
-			(at 292.989 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 278.9936 345.44 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 285.75 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 285.75 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 285.75 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "145b67a7-0347-5c8d-b0a5-2c776db50153")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR217")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 71.12 49.53 0)
 		(unit 1)
@@ -13870,164 +12769,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "#FLG01")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 157.48 351.79 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "6209c83d-1a20-57be-a75a-3653da34d757")
-		(property "Reference" "#PWR208"
-			(at 157.48 358.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 157.48 355.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 157.48 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 157.48 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 157.48 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "393226f7-31d2-5097-ba19-de493ca5c38b")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR208")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 209.55 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "626177fe-e433-5913-9f5a-be4aedf28e0f")
-		(property "Reference" "CL3"
-			(at 211.75 345.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 211.75 347.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 209.55 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 209.55 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 209.55 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e08cfd7c-fc70-5496-a4b0-7eef6cac86f0")
-		)
-		(pin "2"
-			(uuid "359f26b3-92fb-5f22-ac6a-c91976616b01")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "CL3")
 					(unit 1)
 				)
 			)
@@ -14581,7 +13322,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 105.41 351.79 0)
+		(at 142.24 350.52 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14591,7 +13332,7 @@
 		(dnp no)
 		(uuid "7237cd7d-ac36-5432-a103-a5e5e2b0a224")
 		(property "Reference" "#PWR204"
-			(at 105.41 358.14 0)
+			(at 130.175 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14602,7 +13343,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 105.41 355.6 0)
+			(at 135.001 350.52 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14612,7 +13353,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 105.41 351.79 0)
+			(at 142.24 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14623,7 +13364,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 105.41 351.79 0)
+			(at 142.24 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14634,7 +13375,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 105.41 351.79 0)
+			(at 142.24 350.52 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14889,170 +13630,6 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 261.62 351.79 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7fe2566d-a1ae-57c7-bd62-c25850722548")
-		(property "Reference" "#PWR216"
-			(at 261.62 358.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 261.62 355.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 261.62 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 261.62 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 261.62 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "347f1372-db15-52cb-a712-f39388a00960")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR216")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 345.44 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "81a04b8c-788b-55e3-b110-4cdc0c5bd674")
-		(property "Reference" "LED6"
-			(at 345.44 339.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED lead"
-			(at 345.44 353.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-			(at 345.44 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 345.44 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Lead to an addressable 5 mm RGB LED"
-			(at 345.44 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "30ffb9f6-6a94-5cc5-9897-fd46af59397e")
-		)
-		(pin "2"
-			(uuid "c3a5a700-df85-5851-ae61-19c580ff3423")
-		)
-		(pin "3"
-			(uuid "8046c81e-b4f2-51fc-b158-50bdb6defd32")
-		)
-		(pin "4"
-			(uuid "4ab9c0e7-90af-54b9-9fcd-3a5fa521367c")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "LED6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
 		(at 444.5 80.01 0)
 		(unit 1)
 		(body_style 1)
@@ -15123,83 +13700,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "#PWR28")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 181.61 350.52 270)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "849f7280-a46f-51f8-81bb-3e98493cb3f5")
-		(property "Reference" "#PWR210"
-			(at 169.545 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 174.371 350.52 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 181.61 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 181.61 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 181.61 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b6aa341b-fe7f-5216-8508-f47c1db329b9")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR210")
 					(unit 1)
 				)
 			)
@@ -15364,83 +13864,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+5V")
-		(at 365.76 339.09 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8e4bc930-688a-5989-b612-1d5b0028ed63")
-		(property "Reference" "#PWR223"
-			(at 365.76 342.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 365.76 335.534 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 365.76 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 365.76 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 365.76 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "af3dd755-33af-5cfc-a2ab-55e2cc4ec0f9")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR223")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R")
 		(at 510.54 345.44 0)
 		(unit 1)
@@ -15523,7 +13946,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 129.54 350.52 270)
+		(at 212.09 345.44 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -15533,7 +13956,7 @@
 		(dnp no)
 		(uuid "928fa665-a0c4-5338-9b31-19f506cbf584")
 		(property "Reference" "#PWR206"
-			(at 117.475 350.52 90)
+			(at 200.025 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15544,7 +13967,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 122.301 350.52 90)
+			(at 204.851 345.44 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -15554,7 +13977,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 129.54 350.52 90)
+			(at 212.09 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15565,7 +13988,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 129.54 350.52 90)
+			(at 212.09 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15576,7 +13999,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 129.54 350.52 90)
+			(at 212.09 345.44 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15670,93 +14093,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "#PWR33")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 293.37 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "9557d582-994a-5b65-8a9c-b96a6f115e75")
-		(property "Reference" "LED5"
-			(at 293.37 339.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED lead"
-			(at 293.37 353.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-			(at 293.37 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 293.37 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Lead to an addressable 5 mm RGB LED"
-			(at 293.37 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "9a378038-9000-54a4-9d8b-7944f0b21819")
-		)
-		(pin "2"
-			(uuid "0404012d-cbce-50ff-addc-c245182f6031")
-		)
-		(pin "3"
-			(uuid "7f9a069c-df00-54a6-a6c7-d5995f00afa2")
-		)
-		(pin "4"
-			(uuid "a3ed7f74-4ca5-53c2-b87a-21907c427587")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "LED5")
 					(unit 1)
 				)
 			)
@@ -16446,83 +14782,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 285.75 350.52 270)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a580b8c6-e4b2-51bb-bb44-741090b2c320")
-		(property "Reference" "#PWR218"
-			(at 273.685 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 278.511 350.52 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 285.75 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 285.75 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 285.75 350.52 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "d05585d7-a092-5409-9534-0ca9c73e54a7")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR218")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Mechanical:MountingHole")
 		(at 665.48 39.37 0)
 		(unit 1)
@@ -16831,6 +15090,93 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector_Generic:Conn_01x04")
+		(at 219.71 345.44 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b274e2e7-9fc6-557a-9436-166933a5e9df")
+		(property "Reference" "J5"
+			(at 219.71 339.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "LED board"
+			(at 219.71 353.59 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical"
+			(at 219.71 345.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 219.71 345.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Socket for the LED board"
+			(at 219.71 345.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "29bfc8b9-1e23-5f0c-b322-879fcbf6d399")
+		)
+		(pin "2"
+			(uuid "2c6387e8-e203-554e-9be3-dc13285ead84")
+		)
+		(pin "3"
+			(uuid "fd77727f-db3b-5c3b-86f3-893c34e2cadc")
+		)
+		(pin "4"
+			(uuid "310964b9-0f70-50c0-b1d7-b7b6fd897944")
+		)
+		(instances
+			(project "NixieClock"
+				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
+					(reference "J5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:R")
 		(at 360.68 229.87 270)
 		(unit 1)
@@ -16985,164 +15331,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "RP2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 209.55 351.79 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b3b4c77a-b55d-5eb2-a22b-fd820b7d5e3a")
-		(property "Reference" "#PWR212"
-			(at 209.55 358.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 209.55 355.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 209.55 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 209.55 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 209.55 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b05ab79c-3438-58f2-ac88-a819c8cb17de")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR212")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 313.69 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b424030c-a46b-557b-9f5d-07b19b09edb4")
-		(property "Reference" "CL5"
-			(at 315.89 345.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 315.89 347.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 313.69 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 313.69 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 313.69 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "335b17cd-f5a7-5006-8d39-5146554797ca")
-		)
-		(pin "2"
-			(uuid "26d4460a-12bf-554f-914f-d4660fac60d9")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "CL5")
 					(unit 1)
 				)
 			)
@@ -17391,93 +15579,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "#PWR09")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 241.3 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b5c3ff34-7d34-5f96-a34d-f2cce5e00a7d")
-		(property "Reference" "LED4"
-			(at 241.3 339.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED lead"
-			(at 241.3 353.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-			(at 241.3 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 241.3 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Lead to an addressable 5 mm RGB LED"
-			(at 241.3 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "cc1dd4f4-118f-5b83-b43a-0abe3bdfe93a")
-		)
-		(pin "2"
-			(uuid "93ff5e05-d73f-552c-b9aa-3b7965c79076")
-		)
-		(pin "3"
-			(uuid "bbc00459-129a-53ec-bb5a-7164894c257b")
-		)
-		(pin "4"
-			(uuid "aaef63ff-abf3-54bb-8bf3-8694dcdef5e7")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "LED4")
 					(unit 1)
 				)
 			)
@@ -17796,87 +15897,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C")
-		(at 365.76 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c449d5f6-7d04-59f2-9c48-0991853039ed")
-		(property "Reference" "CL6"
-			(at 367.96 345.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 367.96 347.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 365.76 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 365.76 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 365.76 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "78766cff-895f-565b-993a-7caa03421c6d")
-		)
-		(pin "2"
-			(uuid "0bf02e82-4827-5359-a5e3-9a200623f99f")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "CL6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 459.74 250.19 0)
 		(unit 1)
@@ -17948,6 +15968,93 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "#PWR38")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x04")
+		(at 149.86 345.44 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ca23ac78-c5da-5a51-a45a-3bb6458773fe")
+		(property "Reference" "J4"
+			(at 149.86 339.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "LED board"
+			(at 149.86 353.59 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical"
+			(at 149.86 345.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 149.86 345.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Socket for the LED board"
+			(at 149.86 345.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4c9847f8-bf9a-54b8-a314-322e26e76fb7")
+		)
+		(pin "2"
+			(uuid "5659e2e6-1bdf-5db4-872b-ce6545652bc8")
+		)
+		(pin "3"
+			(uuid "424d33f2-8e76-5c0c-a004-c5d4189392be")
+		)
+		(pin "4"
+			(uuid "b4c617c9-5fd2-5610-9ab3-c5eb761272d3")
+		)
+		(instances
+			(project "NixieClock"
+				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
+					(reference "J4")
 					(unit 1)
 				)
 			)
@@ -18059,395 +16166,6 @@
 			(project "NixieClock"
 				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
 					(reference "NX4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 233.68 345.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "cdc795fd-5dcf-5c82-a988-7292ab91c501")
-		(property "Reference" "#PWR213"
-			(at 240.919 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 226.9236 345.44 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 233.68 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 233.68 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 233.68 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "56837334-7135-5ff3-8dca-171ad6c2341b")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR213")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 261.62 339.09 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "cf565a8f-ff1c-59d6-82c1-2c1840735cc3")
-		(property "Reference" "#PWR215"
-			(at 261.62 342.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 261.62 335.534 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 261.62 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 261.62 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 261.62 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "6c6941af-2d0a-53f7-abe1-930ddd8455c4")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR215")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 365.76 351.79 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d3cae9f9-7516-56c7-b21c-6573a12264e4")
-		(property "Reference" "#PWR224"
-			(at 365.76 358.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 365.76 355.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 365.76 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 365.76 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 365.76 351.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "93c14668-e2ff-55f2-a9c8-9a385f154236")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR224")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 181.61 345.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d82a6241-c0e1-5aef-aee1-0e74eed24a45")
-		(property "Reference" "#PWR209"
-			(at 188.849 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 174.8536 345.44 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 181.61 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 181.61 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 181.61 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c5134094-8c50-5979-b227-fecba3bc5d97")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR209")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 105.41 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d8e86f03-1220-50dd-a1fc-61ea03c59fe4")
-		(property "Reference" "CL1"
-			(at 107.61 345.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 107.61 347.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 105.41 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 105.41 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 105.41 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "cec37079-792b-5519-bd25-4b1f0f2a322c")
-		)
-		(pin "2"
-			(uuid "7570dc10-a2e6-5a7d-83f8-30cece678e34")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "CL1")
 					(unit 1)
 				)
 			)
@@ -19418,160 +17136,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+5V")
-		(at 313.69 339.09 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "f405a404-32cb-584d-8db0-248137129863")
-		(property "Reference" "#PWR219"
-			(at 313.69 342.9 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 313.69 335.534 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 313.69 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 313.69 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 313.69 339.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b70cfd91-018a-55da-9f29-4a1fbdbdcd8d")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR219")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 337.82 345.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "f4a604db-578e-5c6a-b31f-6be35c4b74de")
-		(property "Reference" "#PWR221"
-			(at 345.059 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 331.0636 345.44 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 337.82 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 337.82 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 337.82 345.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e6ddcb9b-b0a0-5c75-91dd-e1dc46747d27")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "#PWR221")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "74xx_IEEE:74141")
 		(at 80.01 214.63 0)
 		(unit 1)
@@ -20019,90 +17583,9 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Device:C")
-		(at 261.62 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "feda1681-fb58-50d4-9274-bc2a82c611c4")
-		(property "Reference" "CL4"
-			(at 263.82 345.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 263.82 347.98 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 261.62 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 261.62 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 261.62 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b1f71c27-82e4-5630-9b35-fe9ef6107e13")
-		)
-		(pin "2"
-			(uuid "41c37407-1d65-55b2-a33e-566a763ca2e4")
-		)
-		(instances
-			(project "NixieClock"
-				(path "/b0cff548-e866-5dbc-82f5-9a715501a4ad"
-					(reference "CL4")
-					(unit 1)
-				)
-			)
-		)
-	)
 	(group ""
 		(uuid "84e528a9-8209-431c-a210-2436124b467e")
-		(members "1d20d6f3-9cad-5612-8764-411b33e8cf0b" "49109d2f-c863-5435-8799-d64dfd9de3b7")
+		(members "1d20d6f3-9cad-5612-8764-411b33e8cf0b")
 	)
 	(sheet_instances
 		(path "/"
