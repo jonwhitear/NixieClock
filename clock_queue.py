@@ -2,7 +2,7 @@
 
 # Nixie Clock
 #
-# For the PCB v2 hardware (Hardware/pcb-v2). The v1 board needs the version at commit a0051be.
+# For the PCB v2 hardware (Hardware/pcb-v2).
 #
 # The backlight LEDs are driven over SPI. /boot/firmware/config.txt needs
 #     dtparam=spi=on

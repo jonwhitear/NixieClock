@@ -3,8 +3,7 @@
 The deployed program is `clock_queue.py` (single file, Python 2/3 compatible, run as root on a Raspberry Pi
 because it drives GPIO directly).
 
-This describes the program for the **PCB v2** hardware (`Hardware/pcb-v2`). The v1 board is wired differently and needs
-the version of `clock_queue.py` from before this change.
+This describes the program for the **PCB v2** hardware (`Hardware/pcb-v2`).
 
 ## Hardware model
 
@@ -118,5 +117,3 @@ Still open:
 
 9. The API is unauthenticated. Mitigation only: bind to localhost or put it behind a firewall/reverse proxy.
    It also uses Flask's development server.
-10. The scripts in `tools/` use the v1 pin numbers, and `rotary_led.py` drives GPIO 19, the v2 high voltage enable. Don't
-    run them on a v2 clock.
