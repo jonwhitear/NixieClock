@@ -1,4 +1,4 @@
-# NixieClock
+# Nixie Clock
 A clock using "nixie" numerical indicator tubes with LED backlights. Written in Python using a Flask web app to expose the API, which allows you to control the brightness of the nixies, and the brightness and colour of the LED backlights.
 
 ## Documentation
