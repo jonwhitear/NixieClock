@@ -366,7 +366,7 @@ def build():
             add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn, tx, ty,
                 '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
             ay = P('NX%d' % n, 'A')[1]
-            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP.replace('P12.70mm', 'P15.24mm'), {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
+            add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP.replace('P12.70mm', 'P20.32mm'), {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
                 P('NX%d' % n, 'A')[0] + STUB + 3.81, ay, rot=270)
             W('ANODE_NX%d' % n, 'NX%d.A' % n, 'RA%d.2' % n)
             tubes.append('NX%d' % n)
