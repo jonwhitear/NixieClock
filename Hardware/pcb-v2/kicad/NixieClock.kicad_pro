@@ -70,7 +70,24 @@
         }
       },
       "diff_pair_dimensions": [],
-      "drc_exclusions": [],
+      "drc_exclusions": [
+        [
+          "starved_thermal|105240000|97130000|f2bf785f-4c0b-4531-bbbe-b68a0f53fb05|7c48d06e-b485-4f84-af88-c3dc22a69d99|F.Cu",
+          ""
+        ],
+        [
+          "starved_thermal|112167857|96437857|82e16f41-6e50-40c6-95d8-ebc1fac9ad49|6556c6cb-0667-4e48-a97a-33032101d4b7|B.Cu",
+          ""
+        ],
+        [
+          "starved_thermal|130640000|97130000|82e16f41-6e50-40c6-95d8-ebc1fac9ad49|b0a25048-fbed-4af4-9189-8711384be313|B.Cu",
+          ""
+        ],
+        [
+          "starved_thermal|95080000|97130000|82e16f41-6e50-40c6-95d8-ebc1fac9ad49|d88f74cd-0b02-4ae0-9d56-dcc8acd100a9|B.Cu",
+          ""
+        ]
+      ],
       "meta": {
         "version": 2
       },
