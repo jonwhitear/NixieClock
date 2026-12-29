@@ -3357,7 +3357,7 @@
 					)
 				)
 			)
-			(property "Footprint" "nixies-us:nixies-us-IN-12"
+			(property "Footprint" "NixieClock:IN-12"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -8834,7 +8834,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "nixies-us:nixies-us-IN-12"
+		(property "Footprint" "NixieClock:IN-12"
 			(at 153.67 237.49 0)
 			(hide yes)
 			(show_name no)
@@ -10231,7 +10231,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "nixies-us:nixies-us-IN-12"
+		(property "Footprint" "NixieClock:IN-12"
 			(at 533.4 194.31 0)
 			(hide yes)
 			(show_name no)
@@ -11664,7 +11664,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "nixies-us:nixies-us-IN-12"
+		(property "Footprint" "NixieClock:IN-12"
 			(at 533.4 237.49 0)
 			(hide yes)
 			(show_name no)
@@ -13084,7 +13084,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "nixies-us:nixies-us-IN-12"
+		(property "Footprint" "NixieClock:IN-12"
 			(at 344.17 194.31 0)
 			(hide yes)
 			(show_name no)
@@ -16093,7 +16093,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "nixies-us:nixies-us-IN-12"
+		(property "Footprint" "NixieClock:IN-12"
 			(at 344.17 237.49 0)
 			(hide yes)
 			(show_name no)
@@ -16204,7 +16204,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "nixies-us:nixies-us-IN-12"
+		(property "Footprint" "NixieClock:IN-12"
 			(at 153.67 194.31 0)
 			(hide yes)
 			(show_name no)

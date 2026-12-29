@@ -9,7 +9,7 @@ All through-hole. Tubes on top; everything else on the bottom (LEDs excepted).
 ## 1. Power input (single 5 V supply)
 
 ```
-5 V DC jack -> PTC fuse (3 A hold) -> +5V rail
+5 V supply -> J1 (2-way screw terminal) -> PTC fuse (3 A hold) -> +5V rail
                                        TVS across the rail (P6KE6.8A class, unidirectional, DO-15)
                                        1000 uF / 10 V bulk capacitor
 ```
@@ -146,6 +146,12 @@ sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds 
 - Footprints of the IN-12 tubes, J1 and J2 against the real parts, ideally with a 1:1 printout.
 - On the bench: the default-low behaviour of GPIO 18, 19 and 23 at reset, and that LED updates leave the digits alone.
 - IN-12 datasheet confirmation of the current/voltage figures.
+
+## Tube footprint
+
+`kicad/NixieClock.pretty/IN-12.kicad_mod`, adapted from `nixies-us-IN-12` in
+[judge2005's nixie libraries](https://github.com/judge2005/Eagle-and-KiCAD-Nixie-Libs): the centre hole is 5.3 mm and
+4.3 mm towards the 6 cathode for the LED (the tube's nipple is below centre), and the `LHDP` pad is 2 mm.
 
 ## Mounting holes
 

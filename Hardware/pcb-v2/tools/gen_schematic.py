@@ -9,7 +9,7 @@ sections (Pi GPIOs, HV, anode buses, LED returns) are short stubs ending in net 
 starting point for tidying in the KiCad GUI. Run check_netlist.py after changing anything.
 
 The IN-12 tube symbol is defined here (there is no standard one). Its footprint,
-`nixies-us:nixies-us-IN-12`, comes from a third-party library that must be installed locally.
+`NixieClock:IN-12`, is in the project library `kicad/NixieClock.pretty`.
 """
 import os
 import shutil
@@ -58,7 +58,7 @@ def tube_symbol():
             ['exclude_from_sim', 'no'], ['in_bom', 'yes'], ['on_board', 'yes'],
             ['property', S('Reference'), S('NX'), ['at', '0', '15.24', '0'], eff],
             ['property', S('Value'), S('IN-12'), ['at', '0', '-15.24', '0'], eff],
-            ['property', S('Footprint'), S('nixies-us:nixies-us-IN-12'), ['at', '0', '0', '0'], hid],
+            ['property', S('Footprint'), S('NixieClock:IN-12'), ['at', '0', '0', '0'], hid],
             ['property', S('Datasheet'), S(''), ['at', '0', '0', '0'], hid],
             ['property', S('Description'), S('IN-12 nixie tube: anode, cathodes 0-9, left decimal point'),
              ['at', '0', '0', '0'], hid],
@@ -363,7 +363,7 @@ def build():
             tn = {str(dig): 'K%s%d' % (p, dig) for dig in range(10)}
             tn['A'] = 'ANODE_NX%d' % n
             tn['LHDP'] = None
-            add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'nixies-us:nixies-us-IN-12', tn, tx, ty,
+            add('NX%d' % n, 'NixieClock', 'IN-12', 'IN-12', 'NixieClock:IN-12', tn, tx, ty,
                 '%s %s tube' % (label, 'units' if k == 0 else 'tens'))
             ay = P('NX%d' % n, 'A')[1]
             add('RA%d' % n, 'Device', 'R', '12k 0.5W (tune)', R_HVH_FP.replace('P12.70mm', 'P20.32mm'), {'1': 'ANBUS_' + grp, '2': 'ANODE_NX%d' % n},
@@ -605,7 +605,7 @@ def canonical_tube_library(outdir):
 def write_tables(outdir):
     """Project library tables, so the project does not depend on the user's global KiCad configuration."""
     sym_libs = sorted({c['lib'] for c in COMPONENTS if c['lib'] != 'NixieClock'})
-    fp_libs = sorted({c['fp'].split(':')[0] for c in COMPONENTS if c['fp'] and not c['fp'].startswith('nixies-us:')})
+    fp_libs = sorted({c['fp'].split(':')[0] for c in COMPONENTS if c['fp'] and not c['fp'].startswith('NixieClock:')})
     with open(os.path.join(outdir, 'sym-lib-table'), 'w') as f:
         f.write('(sym_lib_table\n  (version 7)\n')
         f.write('  (lib (name "NixieClock")(type "KiCad")(uri "${KIPRJMOD}/NixieClock.kicad_sym")(options "")'
@@ -615,6 +615,8 @@ def write_tables(outdir):
         f.write(')\n')
     with open(os.path.join(outdir, 'fp-lib-table'), 'w') as f:
         f.write('(fp_lib_table\n  (version 7)\n')
+        f.write('  (lib (name "NixieClock")(type "KiCad")(uri "${KIPRJMOD}/NixieClock.pretty")(options "")'
+                '(descr "Nixie clock project footprints"))\n')
         for n in fp_libs:
             f.write('  (lib (name "%s")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/%s.pretty")(options "")(descr ""))\n' % (n, n))
         f.write(')\n')
@@ -682,34 +684,24 @@ NOTES = [('POWER INPUT (single 5 V supply)', 25, 30), ('HIGH VOLTAGE MODULE + TE
 _tube = None
 
 
-NIXIE_MOD = os.environ.get('NIXIE_MOD', os.path.expanduser(
-    '~/Documents/Development/Eagle-and-KiCAD-Nixie-Libs/nixies-us.mod'))
+TUBE_FOOTPRINT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kicad', 'NixieClock.pretty',
+                              'IN-12.kicad_mod')
 
 
 def check_tube_footprint():
-    """If the third-party library is installed, check the module exists and its pads match the symbol's pins."""
-    if not os.path.exists(NIXIE_MOD):
-        return ['nixies-us.mod not found at %s (set NIXIE_MOD); tube footprint not verified' % NIXIE_MOD]
-    text = open(NIXIE_MOD, errors='replace').read()
-    name = 'nixies-us-IN-12'
-    start = text.find('$MODULE %s\n' % name)
-    if start < 0:
-        return ['footprint %s not found in %s' % (name, NIXIE_MOD)]
-    body = text[start:text.index('$EndMODULE', start)]
-    pads = {line.split()[1].strip('"') for line in body.splitlines() if line.startswith('Sh ')}
-    pins = {p['number'] for p in lib.pins(_tube)}
-    problems = []
-    if pins - pads:
-        problems.append('symbol pins with no footprint pad: %s' % sorted(pins - pads))
-    return problems
+    """The project's tube footprint must have a pad for every pin of the tube symbol."""
+    mod = sexpr.parse(open(TUBE_FOOTPRINT).read())
+    pads = {str(p[1]) for p in sexpr.find(mod, 'pad')}
+    missing = {p['number'] for p in lib.pins(_tube)} - pads
+    return ['symbol pins with no footprint pad: %s' % sorted(missing)] if missing else []
 
 
 def check_footprints():
-    """Every footprint (except third-party ones) must exist in KiCad's standard libraries."""
+    """Every footprint (except the project's own) must exist in KiCad's standard libraries."""
     missing = []
     for c in COMPONENTS:
         fp = c['fp']
-        if not fp or fp.startswith('nixies-us:'):
+        if not fp or fp.startswith('NixieClock:'):
             continue
         libname, name = fp.split(':')
         if not os.path.exists(os.path.join(FP_DIR, libname + '.pretty', name + '.kicad_mod')):
@@ -724,8 +716,7 @@ if __name__ == '__main__':
     print('wrote', path, '(%d components)' % len(COMPONENTS))
     for problem in check_tube_footprint():
         print('tube footprint:', problem)
-        if 'not verified' not in problem:
-            miss.append(problem)
+        miss.append(problem)
     if miss:
         print('MISSING FOOTPRINTS:', miss)
         sys.exit(1)
