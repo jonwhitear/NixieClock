@@ -29,5 +29,3 @@ excluded). `clock_queue.py` is updated for them but has only run against stand-i
 - [ ] Check the default-low behaviour of GPIO 18, 19 and 23 at reset.
 - [ ] Tune the 12k anode resistors.
 - [ ] Check the LED colour order (`LED_ORDER` in `clock_queue.py`) and that the digits stay steady while the LEDs update.
-- `master` has this `clock_queue.py` from before the board was built. It does not run the v1 board: use commit
-  `a0051be` for that.
