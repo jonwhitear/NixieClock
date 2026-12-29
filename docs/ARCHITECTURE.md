@@ -20,6 +20,12 @@ A 6-tube nixie clock, **multiplexed** as three tube pairs. All numbers are **BCM
   - anode pin **3** enables the *tens* tube of each pair
 - Backlight: three PWM channels at 50 Hz: red = 27, green = 17, blue = 22.
 
+## Startup sweep
+
+On boot, before the threads and the web/MQTT interfaces start, every tube is stepped through 0-9 (0.5 s per
+digit, 5 s total). This is intentional: it is a lamp test, and it exercises every digit on every tube. The
+side effect is that the clock shows no time, and accepts no HTTP/MQTT commands, for those first ~5 seconds.
+
 ## Display multiplexing
 
 `displayDigits(d1..d6, on_delay, off_delay)` takes the digits left to right (HH MM SS) and does one frame:
@@ -46,6 +52,12 @@ Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('dutycycle', colour, 0-100
 
 Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight forced to 0, duty-cycle
 commands ignored until back in `normal`). Switching back to `normal` restores the previous backlight colour.
+
+## MQTT
+
+Optional, enabled by `NIXIE_MQTT_HOST`. `nixie_mqtt.MqttBridge` runs paho's own network thread: it turns incoming
+`.../set` messages into `submitCommand()` calls (same validation and the same `CommandQueue` as the HTTP API)
+and `varThread` calls `publishState()` after each applied command. See [MQTT.md](MQTT.md).
 
 ## Persisted state
 
@@ -86,7 +98,6 @@ Fixed (see git history; covered by `tests/test_clock_queue.py` where it can be t
 
 Still open:
 
-8. The startup digit sweep (5 s) always runs. (Settings themselves are now persisted, see below.)
 9. The API is unauthenticated. Mitigation only: bind to localhost or put it behind a firewall/reverse proxy.
    It also uses Flask's development server.
 10. `tools/rotary_led.py` drives GPIO 19, which is also hour-driver pin A, so don't run it on a built clock.

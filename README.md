@@ -5,6 +5,7 @@ A clock using "nixie" numerical indicator tubes with LED backlights. Written in 
 
 - [Architecture, hardware pinout and known issues](docs/ARCHITECTURE.md)
 - [HTTP API](docs/API.md)
+- [MQTT / OpenHAB integration](docs/MQTT.md)
 - [Repository layout](docs/REPO_LAYOUT.md)
 
 Tests (no Pi needed, requires `pip install flask`): `python3 -m unittest discover -s tests -v`
@@ -29,7 +30,7 @@ touch ssh
 8. Change your hostname, locale etc: sudo raspi-config.
 9. Reboot and log in as new user.
 10. Update your install: sudo apt-get update, sudo apt-get upgrade.
-11. Install git: sudo apt-get install git python-rpi.gpio python3-rpi.gpio python3-flask
+11. Install git: sudo apt-get install git python-rpi.gpio python3-rpi.gpio python3-flask python3-paho-mqtt (the last only if you want MQTT)
 12. Clone this repo to your Pi: git clone https://github.com/jonwhitear/NixieClock.git
 13. Update /etc/rc.local to add your command before the exit line
 ````

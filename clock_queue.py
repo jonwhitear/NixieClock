@@ -29,6 +29,9 @@ VERSION = "Python Nixie Clock, version 241224.1"
 # queue.Queue is thread safe, so no extra lock is needed.
 CommandQueue = queue.Queue(10)
 
+# Optional MQTT bridge (see nixie_mqtt.py, docs/MQTT.md); None when disabled.
+mqtt_bridge = None
+
 # Set to ask all worker threads to stop.
 exit_event = threading.Event()
 
@@ -307,6 +310,7 @@ class varThread (threading.Thread):
                 print("Got command from queue: ", cmd)
                 applyCommand(cmd)
                 saveState()
+                publishState()
 
             exit_event.wait(0.1)
 
@@ -354,13 +358,71 @@ class displayThread (threading.Thread):
             # display the time
             displayDigits(tenshours,hours,tensminutes,minutes,tensseconds,seconds,on_delay,off_delay)
 
-def enqueue(command):
-    #Put a command on the queue without blocking; 503 if it is full.
+def parseDutycycle(colour, raw):
+    #Return a validated ('dutycycle', colour, 0-100 int) command, or raise ValueError.
+    if colour not in ('red', 'green', 'blue', 'all'):
+        raise ValueError("Invalid Colour")
+    try:
+        value = float(raw)
+        value = int(round(value))
+    except (ValueError, OverflowError):    # junk, nan or inf
+        raise ValueError("Invalid Duty Cycle")
+    if not (0 <= value <= 100):
+        raise ValueError("Invalid Duty Cycle")
+    return ('dutycycle', colour, value)
+
+def parseDelay(type, raw):
+    #Return a validated ('delay', type, seconds) command, or raise ValueError.
+    if type not in ('on', 'off'):
+        raise ValueError("Invalid Type")
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError("Invalid Delay")
+    low, high = ON_DELAY_RANGE if type == 'on' else OFF_DELAY_RANGE
+    # Written as "not in range" so that nan is rejected too.
+    if not (low <= value <= high):
+        raise ValueError("Delay must be between %s and %s seconds" % (low, high))
+    return ('delay', type, value)
+
+def parseMode(mode):
+    if mode not in ('lowpower', 'normal'):
+        raise ValueError("Invalid Mode")
+    return ('mode', mode, 0)
+
+def parseCommand(type, key, raw):
+    #Dispatch used by the MQTT bridge.
+    if type == 'dutycycle':
+        return parseDutycycle(key, raw)
+    if type == 'delay':
+        return parseDelay(key, raw)
+    if type == 'mode':
+        return parseMode(key)
+    raise ValueError("Unknown command")
+
+def tryEnqueue(command):
+    #Put a command on the queue without blocking. False if the queue is full.
     try:
         CommandQueue.put_nowait(command)
+        return True
     except queue.Full:
         print("Command queue full... failing")
+        return False
+
+def enqueue(command):
+    #For the web API: 503 if the queue is full.
+    if not tryEnqueue(command):
         abort(503, "Command Queue Full")
+
+def submitCommand(type, key, raw):
+    #For the MQTT bridge: validate and queue, raising ValueError if it can't.
+    command = parseCommand(type, key, raw)
+    if not tryEnqueue(command):
+        raise ValueError("Command queue full")
+
+def publishState():
+    if mqtt_bridge is not None:
+        mqtt_bridge.publish_state()
 
 def create_app():
     app = Flask(__name__)
@@ -370,38 +432,45 @@ def create_app():
         print("Returning version info")
         return VERSION
 
+    def checked(parse, *args):
+        try:
+            return parse(*args)
+        except ValueError as e:
+            abort(400, str(e))
+
     @app.route('/dutycycle/<string:colour>/<int:dutycycle>', methods=['PUT'])
     def putdutycycle(colour, dutycycle):
-        if colour not in ('red', 'green', 'blue', 'all'):
-            abort(400, "Invalid Colour")
-        if not (0 <= dutycycle <= 100):
-            abort(400, "Invalid Duty Cycle")
-        enqueue(('dutycycle', colour, dutycycle))
+        enqueue(checked(parseDutycycle, colour, dutycycle))
         return jsonify({colour: dutycycle})
 
     @app.route('/delay/<string:type>/<string:delay>', methods=['PUT'])
     def putdelay(type, delay):
-        if type not in ('on', 'off'):
-            abort(400, "Invalid Type")
-        try:
-            value = float(delay)
-        except ValueError:
-            abort(400, "Invalid Delay")
-        low, high = ON_DELAY_RANGE if type == 'on' else OFF_DELAY_RANGE
-        # Written as "not in range" so that nan is rejected too.
-        if not (low <= value <= high):
-            abort(400, "Delay must be between %s and %s seconds" % (low, high))
-        enqueue(('delay', type, value))
-        return jsonify({type: value})
+        command = checked(parseDelay, type, delay)
+        enqueue(command)
+        return jsonify({type: command[2]})
 
     @app.route('/mode/<string:mode>', methods=['PUT'])
     def putmode(mode):
-        if mode not in ('lowpower', 'normal'):
-            abort(400, "Invalid Mode")
-        enqueue(('mode', mode, 0))
+        enqueue(checked(parseMode, mode))
         return jsonify({'mode': mode})
 
     return app
+
+def startMqtt():
+    #Start the MQTT bridge if NIXIE_MQTT_HOST is set. Any problem is logged
+    #and the clock carries on without it.
+    global mqtt_bridge
+    try:
+        import nixie_mqtt
+        config = nixie_mqtt.config_from_env()
+        if config is None:
+            print("MQTT disabled (NIXIE_MQTT_HOST not set)")
+            return
+        mqtt_bridge = nixie_mqtt.MqttBridge(config, submitCommand, getState)
+        mqtt_bridge.start()
+    except Exception as e:     # e.g. paho-mqtt not installed
+        mqtt_bridge = None
+        print("MQTT unavailable:", e)
 
 def main():
     threads = []
@@ -436,6 +505,7 @@ def main():
         print("Driver 2; ", MyDriver[2].displayDriver())
 
         loadState()
+        startMqtt()
 
         #Startup display loop - cycle through digits, displaying each for delay 0.5s
         loops = int((0.5 / (on_delay + off_delay))/2)
@@ -465,6 +535,8 @@ def main():
         # Stop and wait for the worker threads, then cleanup GPIO on exit.
         # Otherwise, you'll get a warning next time you configure the pins.
         exit_event.set()
+        if mqtt_bridge is not None:
+            mqtt_bridge.stop()
         for t in threads:
             t.join()
         print("Exiting Main Thread")
