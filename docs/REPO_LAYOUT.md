@@ -12,6 +12,8 @@ vendor/            Third-party code, kept locally for reference. IGNORED BY GIT,
 
 ## tools/
 
+These were written for the v1 wiring. Don't run them on a PCB v2 clock.
+
 | File | Purpose |
 |------|---------|
 | `pins.py` | Both anodes on; counts 0-9 (1 s each) on the pins 24, 8, 7, 25 (the seconds driver, but in a different A-D order than `clock_queue.py` uses) |

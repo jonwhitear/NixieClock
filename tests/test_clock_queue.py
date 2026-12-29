@@ -36,6 +36,11 @@ pkg.GPIO = fake
 sys.modules['RPi'] = pkg
 sys.modules['RPi.GPIO'] = fake
 
+# Fake spidev too; it drives the backlight LEDs and only exists on the Pi.
+spi = types.ModuleType('spidev')
+spi.SpiDev = type('SpiDev', (), {'open': lambda *a: None, 'writebytes': lambda *a: None})
+sys.modules['spidev'] = spi
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import clock_queue as c  # noqa: E402
 

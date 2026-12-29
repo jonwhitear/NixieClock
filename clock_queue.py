@@ -1,11 +1,16 @@
 #!/usr/bin/python
 
 # Nixie Clock
-#  
 #
+# For the PCB v2 hardware (Hardware/pcb-v2). The v1 board needs the version at commit a0051be.
 #
+# The backlight LEDs are driven over SPI. /boot/firmware/config.txt needs
+#     dtparam=spi=on
+#     dtoverlay=spi0-0cs,no_miso
+# so that SPI leaves GPIO 7, 8 and 9 alone: 8 and 9 are inputs of the minutes driver.
 
 import RPi.GPIO as GPIO
+import spidev
 import time
 import datetime
 import json
@@ -23,7 +28,7 @@ except ImportError:
 
 from flask import Flask, jsonify, abort
 
-VERSION = "Python Nixie Clock, version 241224.1"
+VERSION = "Python Nixie Clock, version 261229.1"
 
 # Commands from the web API are put on this queue and applied by varThread.
 # queue.Queue is thread safe, so no extra lock is needed.
@@ -47,10 +52,15 @@ STATE_FILE = os.environ.get('NIXIE_STATE_FILE',
 ON_DELAY_RANGE = (0.001, 0.05)
 OFF_DELAY_RANGE = (0.0, 0.1)
 
-# LED pin mapping.
-red = 27
-green = 17
-blue = 22
+# Backlight: six addressable RGB LEDs (APA106 / PL9823) in one chain on GPIO 10 (SPI MOSI).
+LED_COUNT = 6
+LED_ORDER = ('red', 'green', 'blue')    # order the LEDs take the colour bytes in; some parts want green first
+LED_SPI_HZ = 2400000                    # four SPI bits make one LED bit of about 1.7 us
+LED_SPI_PAIRS = (0x88, 0x8E, 0xE8, 0xEE)    # two LED bits (00, 01, 10, 11) as one SPI byte
+LED_RESET = [0] * 100                   # line held low for more than 300 us latches the colours
+
+# High voltage module enable: high = HV on. A pull-down on the board keeps it off while this pin is not driven.
+HvOnPin = 19
 
 red_dutycycle = 50
 blue_dutycycle = 50
@@ -126,6 +136,25 @@ class Driver:
       GPIO.output(self.PinB, B)
       GPIO.output(self.PinC, C)
       GPIO.output(self.PinD, D)
+
+class Backlight:
+    #The chain of addressable LEDs, all showing the same colour
+
+    def __init__(self):
+        self.spi = spidev.SpiDev()
+        self.spi.open(0, 0)
+        self.spi.max_speed_hz = LED_SPI_HZ
+        self.spi.mode = 0
+
+    def show(self, red, green, blue):
+        #Set every LED. Each value is a brightness from 0 to 100
+        percent = {'red': red, 'green': green, 'blue': blue}
+        data = []
+        for colour in LED_ORDER:
+            level = (percent[colour] * 255 + 50) // 100
+            for shift in (6, 4, 2, 0):
+                data.append(LED_SPI_PAIRS[(level >> shift) & 3])
+        self.spi.writebytes(LED_RESET + data * LED_COUNT + LED_RESET)
 
 def displayDigits(d1, d2, d3, d4, d5, d6, on_delay, off_delay):
     #Display the six digits passed
@@ -324,24 +353,12 @@ class backlightThread (threading.Thread):
         global blue_dutycycle
         global green_dutycycle
         
-        # Set up LED outputs using PWM so we can control individual brightness.
-        RED = GPIO.PWM(red, 50)
-        GREEN = GPIO.PWM(green, 50)
-        BLUE = GPIO.PWM(blue, 50)
-        
-        RED.start(0)
-        GREEN.start(0)
-        BLUE.start(0)
-        
         while not exit_event.is_set():
-            RED.ChangeDutyCycle(red_dutycycle)
-            BLUE.ChangeDutyCycle(blue_dutycycle)
-            GREEN.ChangeDutyCycle(green_dutycycle)
+            MyBacklight.show(red_dutycycle, green_dutycycle, blue_dutycycle)
             exit_event.wait(1)
 
-        RED.stop()
-        GREEN.stop()
-        BLUE.stop()
+        # the LEDs hold their last colour, so switch them off
+        MyBacklight.show(0, 0, 0)
 
 class displayThread (threading.Thread):
     def __init__(self):
@@ -483,26 +500,30 @@ def main():
 
         global MyDriver
         MyDriver=[0 for j in range(3)]
-        MyDriver[2] = Driver(19,6,13,26)
-        MyDriver[1] = Driver(20,12,16,21)
-        MyDriver[0] = Driver(8,24,25,7)
+        MyDriver[2] = Driver(4,2,3,15)
+        MyDriver[1] = Driver(25,24,9,8)
+        MyDriver[0] = Driver(20,16,26,21)
 
         global MyAnodePin
         MyAnodePin=[0 for j in range(2)]
-        MyAnodePin[0]=2
-        MyAnodePin[1]=3
+        MyAnodePin[0]=23        # units tubes
+        MyAnodePin[1]=18        # tens tubes
 
-        GPIO.setup(MyAnodePin[0], GPIO.OUT)
-        GPIO.setup(MyAnodePin[1], GPIO.OUT)
+        GPIO.setup(MyAnodePin[0], GPIO.OUT, initial=GPIO.LOW)
+        GPIO.setup(MyAnodePin[1], GPIO.OUT, initial=GPIO.LOW)
 
-        GPIO.setup(red, GPIO.OUT)
-        GPIO.setup(green, GPIO.OUT)
-        GPIO.setup(blue, GPIO.OUT)
+        global MyBacklight
+        MyBacklight = Backlight()
+        MyBacklight.show(0, 0, 0)
 
         print("Driver pin assignments:")
         print("Driver 0: ", MyDriver[0].displayDriver())
         print("Driver 1; ", MyDriver[1].displayDriver())
         print("Driver 2; ", MyDriver[2].displayDriver())
+
+        # both anode groups are off and the drivers are set, so the high voltage can come on
+        GPIO.setup(HvOnPin, GPIO.OUT, initial=GPIO.LOW)
+        GPIO.output(HvOnPin, 1)
 
         loadState()
         startMqtt()
@@ -540,6 +561,7 @@ def main():
         for t in threads:
             t.join()
         print("Exiting Main Thread")
+        # This also releases the HV enable pin, which switches the high voltage off.
         GPIO.cleanup()
 
 if __name__ == "__main__":
