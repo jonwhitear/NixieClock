@@ -27,12 +27,13 @@ touch ssh
 8. Change your hostname, locale etc: sudo raspi-config.
 9. Reboot and log in as new user.
 10. Update your install: sudo apt-get update, sudo apt-get upgrade.
-11. Install git: sudo apt-get install git python-rpi.gpio python3-rpi.gpio python3-flask
+11. Install git: sudo apt-get install git python3-rpi.gpio python3-flask python3-spidev
 12. Clone this repo to your Pi: git clone https://github.com/jonwhitear/NixieClock.git
-13. Update /etc/rc.local to add your command before the exit line
+13. Set up SPI, and turn off I2C and the serial console, as described under *Pi setup* in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+14. Update /etc/rc.local to add your command before the exit line
 ````
 python3 /home/jon/NixieClock/clock_queue.py &
 exit 0
 ````
-14. Reboot.
+15. Reboot.
 

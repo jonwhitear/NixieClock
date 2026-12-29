@@ -35,8 +35,8 @@ The module is **not on the board**: it is mounted separately in the chassis and 
 ENABLE on the module is active low (low = HV on, high = HV off). GPIO 19 (header pin 35, "HV_ON") drives it: high turns the
 HV on. A BC337 (QH1, base 1 k from the GPIO and 10 k to GND) pulls ENABLE low, and a 10 k pull-up (RH3) to the module's own
 supply holds ENABLE high, so the HV stays **off** whenever the GPIO is low or floating, including while the Pi boots. GPIO 19
-was chosen because GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*. `clock_queue.py` does not drive
-GPIO 19 yet: that is part of the code update when the board is final.
+was chosen because GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*. `clock_queue.py` sets it high
+at startup, once both anode groups are off.
 The module's power comes from the +5V rail through J2 pin 1 (no jumper). To measure the module's current, put a meter in the
 J2 pin 1 wire; to feed it from a separate 5-9 V supply instead (if the 5 V rail turns out to sit too close to the module's
 5 V minimum), wire that supply to the module and leave J2 pin 1 unconnected.
@@ -88,15 +88,17 @@ The pins are chosen to reduce crossed tracks between the header and the chips. G
 is serial receive, so **I2C and the serial console must be disabled** on the Pi. GPIO 2-4 are high at boot, which is harmless
 on a driver input because both anode groups are off then.
 
-Anode select (units group, tens group): **proposed GPIO 23 (units) and GPIO 18 (tens)**, replacing 2 and 3. GPIO 2/3 have
+Anode select (units group, tens group): **GPIO 23 (units) and GPIO 18 (tens)**, replacing v1's 2 and 3. GPIO 2/3 have
 fixed pull-ups to 3.3 V, so they would switch the HV on at boot. GPIO 9-27 are expected to default low at reset
 *(BCM283x documentation; verify)*, and 23 and 18 are free: they avoid the pins already used above.
-The code change is the two anode-pin constants in `clock_queue.py` (`MyAnodePin`), made when the board is final.
 
 ## 6. LED backlight
 
 6 addressable 5 mm RGB LEDs (APA106 or PL9823 type, each with its own controller), powered from 5 V and chained on one data
 line. There are no LED series resistors or switching transistors, and each tube can have its own colour.
+
+The Pi needs `dtoverlay=spi0-0cs,no_miso`, so that SPI0 leaves GPIO 7, 8 and 9 alone (8 and 9 drive the minutes chip);
+see *Pi setup* in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 Data path: GPIO 10 (SPI MOSI) -> U4 (TC4427 non-inverting MOSFET driver on 5 V, used as a level shifter: its 2.4 V input
 threshold accepts the Pi's 3.3 V; one of its two channels is used, the other input to GND) -> R2 (330 ohm) -> J5 pin 3 ->
@@ -135,11 +137,12 @@ are only meant to fit one way round: NX1 to NX6 are labelled on the LED board.
 5 V on pins 2 and 4; ground on pins 6, 9, 14, 20, 25, 30, 34, 39; the 3.3 V pins are unused. The GPIO assignment is in
 sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds separate).
 
-## 8. Open items before the schematic
+## 8. Open items before ordering
 
-- HV module choice, footprint and pinout (Q5); LED part and its leg order (Q3).
-- Confirm the anode-select GPIOs (section 5) and the default-low behaviour at reset.
-- KiCad 10 installed; then re-validate the generated files with it.
+- HV module: measure its output voltage and current, and check its pinout against J2 (section 3).
+- LED part: leg order against the footprint, colour order (`LED_ORDER` in `clock_queue.py`) and timing.
+- Footprints of the IN-12 tubes, J1 and J2 against the real parts, ideally with a 1:1 printout.
+- On the bench: the default-low behaviour of GPIO 18, 19 and 23 at reset, and that LED updates leave the digits alone.
 - IN-12 datasheet confirmation of the current/voltage figures.
 
 ## Mounting holes
@@ -151,9 +154,15 @@ behind the board there.
 
 ## Routing and ground
 
-The HV, 5 V and LED nets were routed with `route.py` and `led_links.py`, then `route_bus.py` routed the cathodes and Pi
-lines in a fixed order (cathodes 1-5 from the left tube of each pair to its driver, 6-0 from the right, then the
-cross-links, then the Pi lines). Ground is a copper plane on both layers, with short tracks to the pads the planes
-cannot reach (`stitch_gnd.py`). All eight Pi header ground pins are connected.
+Both boards are routed in KiCad's `.kicad_pcb` files, which are the master copy.
 
-Re-running `gen_pcb.py` rebuilds the board without routing and discards hand edits.
+- Main board: two layers. The cathode wiring of one tube pair is repeated for the other two. HV tracks keep 0.9 mm
+  clearance, stay above the tubes and away from the Pi header. The 5 V bus runs along the board edge below the header.
+  Cathodes use 0.3 mm clearance.
+- Ground is a pour on both layers, kept clear of the screw heads, with short tracks to the pads the pours cannot reach.
+  All eight Pi header ground pins are connected. DRC reports one spoke on four of them (J3 pins 6, 14, 20 and 34) on one
+  layer; each is fully connected on the other.
+- LED board: two layers, ground pour on both, no vias.
+
+`tools/gen_pcb.py`, `route.py`, `route_bus.py`, `led_links.py` and `stitch_gnd.py` belong to an earlier layout. Don't run
+them: `gen_pcb.py` rebuilds the board without routing and discards hand edits.

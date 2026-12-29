@@ -26,7 +26,7 @@ BCM_TO_PIN = {2: 3, 3: 5, 4: 7, 14: 8, 15: 10, 17: 11, 18: 12, 27: 13, 22: 15, 2
               26: 37, 20: 38, 21: 40}
 DRIVER_OUT = {0: '16', 1: '15', 2: '8', 3: '9', 4: '13', 5: '14', 6: '11', 7: '10', 8: '1', 9: '2'}
 
-failures, notes = [], []
+failures = []
 
 
 def check(cond, msg):
@@ -58,8 +58,8 @@ def code_drivers():
     for m in re.finditer(r'MyDriver\[(\d)\]\s*=\s*Driver\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)', text):
         res[int(m.group(1))] = tuple(int(m.group(i)) for i in range(2, 6))
     anodes = {int(m.group(1)): int(m.group(2)) for m in re.finditer(r'MyAnodePin\[(\d)\]\s*=\s*(\d+)', text)}
-    leds = {k: int(v) for k, v in re.findall(r'^(red|green|blue)\s*=\s*(\d+)', text, re.M)}
-    return res, anodes, leds
+    hv = re.search(r'^HvOnPin\s*=\s*(\d+)', text, re.M)
+    return res, anodes, int(hv.group(1)) if hv else None
 
 
 def main(sch):
@@ -96,18 +96,17 @@ def main(sch):
               'QP%d base network' % i)
 
     # 4. Pi header vs clock_queue.py (and the generator's own table, via the netlist)
-    drivers, anodes, leds = code_drivers()
+    drivers, anodes, hv_pin = code_drivers()
     check(set(drivers) == {0, 1, 2}, 'could not read 3 Driver(...) lines from clock_queue.py')
     chip_pin_for = {'A': '3', 'B': '6', 'C': '7', 'D': '4'}     # chip inputs; code's PinA is the MSB = chip D
-    # (bit3, bit2, bit1, bit0) BCM numbers per driver, chosen for routing; the code still has the v1 pins until updated
+    # (bit3, bit2, bit1, bit0) BCM numbers per driver, chosen for routing
     BOARD_DRIVERS = {0: (20, 16, 26, 21), 1: (25, 24, 9, 8), 2: (4, 2, 3, 15)}
     for idx, (drv, p) in enumerate([('U1', 'S'), ('U2', 'M'), ('U3', 'H')]):
         if idx not in drivers:
             continue
         msb_to_lsb = drivers[idx]          # (PinA, PinB, PinC, PinD) = (bit3, bit2, bit1, bit0)
-        if tuple(msb_to_lsb) != BOARD_DRIVERS[idx]:
-            notes.append('clock_queue.py Driver %d = %s but the board uses %s: update the code when the board is final'
-                         % (idx, tuple(msb_to_lsb), BOARD_DRIVERS[idx]))
+        check(tuple(msb_to_lsb) == BOARD_DRIVERS[idx],
+              'clock_queue.py Driver %d = %s but the board uses %s' % (idx, tuple(msb_to_lsb), BOARD_DRIVERS[idx]))
         for bit, bcm in zip((3, 2, 1, 0), msb_to_lsb):
             chip_pin = chip_pin_for['DCBA'[3 - bit]]
             net = net_of(nets, drv, chip_pin)
@@ -115,17 +114,13 @@ def main(sch):
             check(net == '%s_B%d' % (p, bit) and ('J3', exp_pin) in nets.get(net, ()),
                   '%s input for bit %d should come from GPIO %d (J3 pin %s), net is %s' % (drv, bit, BOARD_DRIVERS[idx][3 - bit], exp_pin, net))
     check(nets[net_of(nets, 'U4', '2')] == {('J3', str(BCM_TO_PIN[10])), ('U4', '2')}, 'LED data comes from GPIO 10 into the level shifter')
-    if leds:
-        notes.append('clock_queue.py still drives three PWM LED lines (GPIO %s): the board has addressable LEDs on GPIO 10, so '
-                     'update the code when the board is final' % sorted(leds.values()))
-    # anode select: the board uses GPIO 23 (units) / 18 (tens); the code still has the old v1 pins until updated
+    check(hv_pin == 19, 'clock_queue.py HvOnPin = %s but the board uses GPIO 19' % hv_pin)
+    # anode select: the board uses GPIO 23 (units) / 18 (tens)
     board_anode = {0: 'SEL_U', 1: 'SEL_T'}
     want = {0: 23, 1: 18}
     for k in (0, 1):
         check(('J3', str(BCM_TO_PIN[want[k]])) in nets[board_anode[k]], 'J3 pin %d should carry %s (GPIO %d)' % (BCM_TO_PIN[want[k]], board_anode[k], want[k]))
-        if anodes.get(k) != want[k]:
-            notes.append('clock_queue.py MyAnodePin[%d] = %s but the board uses GPIO %d: update the code when the board is final'
-                         % (k, anodes.get(k), want[k]))
+        check(anodes.get(k) == want[k], 'clock_queue.py MyAnodePin[%d] = %s but the board uses GPIO %d' % (k, anodes.get(k), want[k]))
 
     # 5. LED data: GPIO 10 -> U4 -> R2 -> J5 pin 3, which the LED board plugs into (check_led_board.py checks that side)
     check(nets[net_of(nets, 'U4', '7')] == {('U4', '7'), ('R2', '1')}, 'level shifter output goes to the series resistor')
@@ -159,8 +154,6 @@ def main(sch):
     print('nets: %d   checks failed: %d' % (len(nets), len(failures)))
     for f in failures:
         print('  FAIL', f)
-    for n in notes:
-        print('  NOTE', n)
     return 1 if failures else 0
 
 
