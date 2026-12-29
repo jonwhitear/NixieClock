@@ -3341,7 +3341,7 @@
 		)
 	)
 	(gr_text "NX5"
-		(at 70.06 63.1 90)
+		(at 68.36 63.1 90)
 		(layer "F.SilkS")
 		(uuid "290f2c7c-1d5f-4df9-978d-9cd212040fc4")
 		(effects
@@ -3352,7 +3352,7 @@
 		)
 	)
 	(gr_text "NX4"
-		(at 97.9 63.1 90)
+		(at 96.2 63.1 90)
 		(layer "F.SilkS")
 		(uuid "b8df43e7-0239-4991-b324-cdbd2aceb7ae")
 		(effects
@@ -3363,7 +3363,7 @@
 		)
 	)
 	(gr_text "NX3"
-		(at 120.89 63.1 90)
+		(at 119.19 63.1 90)
 		(layer "F.SilkS")
 		(uuid "3c534909-5b1b-4fcb-b598-a7e09eecb753")
 		(effects
@@ -3374,7 +3374,7 @@
 		)
 	)
 	(gr_text "NX2"
-		(at 148.79 63.1 90)
+		(at 147.09 63.1 90)
 		(layer "F.SilkS")
 		(uuid "b975ddf4-07f3-4210-96f2-85989250a35c")
 		(effects
