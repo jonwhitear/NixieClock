@@ -139,13 +139,9 @@ are only meant to fit one way round: NX1 to NX6 are labelled on the LED board.
 5 V on pins 2 and 4; ground on pins 6, 9, 14, 20, 25, 30, 34, 39; the 3.3 V pins are unused. The GPIO assignment is in
 sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds separate).
 
-## 8. Open items before ordering
+## 8. Open items
 
-- HV module: measure its output voltage and current, and check its pinout against J2 (section 3).
-- LED part: flat side on leg 4 as expected, colour order (`LED_ORDER` in `clock_queue.py`) and timing.
-- Footprints of the IN-12 tubes, J1 and J2 against the real parts, ideally with a 1:1 printout.
-- On the bench: the default-low behaviour of GPIO 18, 19 and 23 at reset, and that LED updates leave the digits alone.
-- IN-12 datasheet confirmation of the current/voltage figures.
+Kept as a checklist in [TODO.md](TODO.md). Also to confirm: the IN-12 current and voltage figures against a datasheet.
 
 ## Tube footprint
 
