@@ -6,3 +6,7 @@ vendor/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Saved runtime settings (see STATE_FILE in clock_queue.py)
+nixieclock_state.json
+nixieclock_state.json.tmp

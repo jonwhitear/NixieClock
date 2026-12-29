@@ -47,6 +47,21 @@ Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('dutycycle', colour, 0-100
 Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight forced to 0, duty-cycle
 commands ignored until back in `normal`). Switching back to `normal` restores the previous backlight colour.
 
+## Persisted state
+
+After every command `varThread` applies, the settings are written to a JSON file, and `loadState()` reads it
+at startup (before the digit sweep), so a reboot or power cut keeps your colour, brightness and mode.
+
+- File: `nixieclock_state.json` next to `clock_queue.py` (git-ignored); override with `NIXIE_STATE_FILE`.
+  The service runs as root, so that directory must be writable by it.
+- Contents: `mode`, `red`, `green`, `blue` (the normal-mode colours, even when saved in `lowpower`),
+  `on_delay`, `off_delay`.
+- Writes are atomic (temp file, `fsync`, rename) so a power cut mid-write can't corrupt it. A failed write
+  is logged and ignored; it never stops the clock.
+- On load every value is range-checked; a missing, unreadable or invalid file/value falls back to the default
+  (the three colours are taken all-or-nothing). Delete the file to reset to defaults.
+- Writes happen only when a command is applied (a few per user action), so SD-card wear is negligible.
+
 ## Time
 
 `datetime.datetime.now()` is local system time; set the Pi's timezone with `raspi-config`.
@@ -66,11 +81,12 @@ Fixed (see git history; covered by `tests/test_clock_queue.py` where it can be t
 6. The random-digit effect now runs once per minute at :30 instead of re-triggering on stale time.
 7. Digits are ints (`//`) rather than floats.
 11. Leaving `lowpower` now restores the previous backlight colour instead of leaving it off.
-12. The API host/port can be set with `NIXIE_HOST` / `NIXIE_PORT` (defaults `0.0.0.0` / `5000`).
+12. Settings are remembered across restarts (see *Persisted state*).
+13. The API host/port can be set with `NIXIE_HOST` / `NIXIE_PORT` (defaults `0.0.0.0` / `5000`).
 
 Still open:
 
-8. State is lost on restart (no persisted colour/brightness), and startup does a 5 s digit sweep.
+8. The startup digit sweep (5 s) always runs. (Settings themselves are now persisted, see below.)
 9. The API is unauthenticated. Mitigation only: bind to localhost or put it behind a firewall/reverse proxy.
    It also uses Flask's development server.
 10. `tools/rotary_led.py` drives GPIO 19, which is also hour-driver pin A, so don't run it on a built clock.

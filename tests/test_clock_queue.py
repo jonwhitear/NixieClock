@@ -3,8 +3,11 @@
 Run from the repo root:  python3 -m unittest discover -s tests -v
 Needs flask (pip install flask).
 """
+import json
 import os
+import shutil
 import sys
+import tempfile
 import threading
 import time
 import types
@@ -110,6 +113,94 @@ class CommandTests(unittest.TestCase):
         self.assertEqual((c.red_dutycycle, c.green_dutycycle, c.blue_dutycycle), (5, 5, 5))
         c.applyCommand(('delay', 'off', 0.002))
         self.assertEqual(c.off_delay, 0.002)
+
+
+class StateTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.path = os.path.join(self.dir, 'state.json')
+        self.reset()
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def reset(self):
+        c.mode = 'normal'
+        c.red_dutycycle = c.green_dutycycle = c.blue_dutycycle = 50
+        c.saved_dutycycles = (50, 50, 50)
+        c.on_delay, c.off_delay = 0.01, 0
+
+    def write(self, obj):
+        with open(self.path, 'w') as f:
+            f.write(obj if isinstance(obj, str) else json.dumps(obj))
+
+    def test_round_trip(self):
+        c.applyCommand(('dutycycle', 'red', 80))
+        c.applyCommand(('dutycycle', 'blue', 5))
+        c.applyCommand(('delay', 'off', 0.002))
+        c.saveState(self.path)
+        self.assertFalse(os.path.exists(self.path + '.tmp'))
+        self.reset()
+        self.assertTrue(c.loadState(self.path))
+        self.assertEqual((c.red_dutycycle, c.green_dutycycle, c.blue_dutycycle), (80, 50, 5))
+        self.assertEqual(c.off_delay, 0.002)
+        self.assertEqual(c.mode, 'normal')
+
+    def test_lowpower_survives_restart_and_restores_colour(self):
+        c.applyCommand(('dutycycle', 'all', 70))
+        c.applyCommand(('mode', 'lowpower', 0))
+        c.saveState(self.path)
+        self.reset()
+        c.loadState(self.path)
+        self.assertEqual(c.mode, 'lowpower')
+        self.assertEqual((c.red_dutycycle, c.green_dutycycle, c.blue_dutycycle), (0, 0, 0))
+        c.applyCommand(('mode', 'normal', 0))
+        self.assertEqual((c.red_dutycycle, c.green_dutycycle, c.blue_dutycycle), (70, 70, 70))
+
+    def test_missing_file_keeps_defaults(self):
+        self.assertFalse(c.loadState(self.path))
+        self.assertEqual(c.red_dutycycle, 50)
+
+    def test_corrupt_file_keeps_defaults(self):
+        for junk in ('{not json', '', '[1, 2]', '"hi"'):
+            self.write(junk)
+            self.assertFalse(c.loadState(self.path), junk)
+            self.assertEqual((c.red_dutycycle, c.on_delay), (50, 0.01))
+
+    def test_invalid_values_are_ignored_individually(self):
+        self.write({'mode': 'turbo', 'red': 101, 'green': 'x', 'blue': True,
+                    'on_delay': 5, 'off_delay': 0.003})
+        c.loadState(self.path)
+        self.assertEqual((c.red_dutycycle, c.green_dutycycle, c.blue_dutycycle), (50, 50, 50))
+        self.assertEqual(c.on_delay, 0.01)        # out of range, ignored
+        self.assertEqual(c.off_delay, 0.003)      # valid, applied
+        self.assertEqual(c.mode, 'normal')        # unknown mode, ignored
+
+    def test_partial_colours_are_all_or_nothing(self):
+        self.write({'red': 10, 'green': 20})
+        c.loadState(self.path)
+        self.assertEqual((c.red_dutycycle, c.green_dutycycle, c.blue_dutycycle), (50, 50, 50))
+
+    def test_save_failure_does_not_raise(self):
+        c.saveState(os.path.join(self.dir, 'no', 'such', 'dir', 'state.json'))
+
+    def test_var_thread_saves_after_command(self):
+        old = c.STATE_FILE
+        c.STATE_FILE = self.path
+        try:
+            c.exit_event.clear()
+            drain()
+            c.CommandQueue.put(('dutycycle', 'green', 33))
+            t = c.varThread()
+            t.start()
+            time.sleep(0.4)
+            c.exit_event.set()
+            t.join(2)
+            c.exit_event.clear()
+        finally:
+            c.STATE_FILE = old
+        with open(self.path) as f:
+            self.assertEqual(json.load(f)['green'], 33)
 
 
 class ThreadTests(unittest.TestCase):

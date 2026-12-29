@@ -8,6 +8,7 @@
 import RPi.GPIO as GPIO
 import time
 import datetime
+import json
 import os
 import sys
 import subprocess
@@ -30,6 +31,12 @@ CommandQueue = queue.Queue(10)
 
 # Set to ask all worker threads to stop.
 exit_event = threading.Event()
+
+# Runtime settings are saved here after every applied command and reloaded at
+# startup, so a reboot or power cut doesn't reset the clock. Override with
+# NIXIE_STATE_FILE. The default sits next to this script (git-ignored).
+STATE_FILE = os.environ.get('NIXIE_STATE_FILE',
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nixieclock_state.json'))
 
 # Allowed range for the tube timing commands, in seconds. on_delay must be
 # > 0 (randomiser divides by on_delay + off_delay and a tube that is never on
@@ -151,6 +158,71 @@ def randomiser(duration,on_delay,off_delay):
         for y in range (0, innerloops):
             displayDigits(d1,d2,d3,d4,d5,d6,on_delay,off_delay)
 
+def getState():
+    #Snapshot of the persisted settings. In lowpower the live backlight is 0,
+    #so the colours to remember are the ones saved on entering it.
+    if mode == 'lowpower':
+        r, g, b = saved_dutycycles
+    else:
+        r, g, b = red_dutycycle, green_dutycycle, blue_dutycycle
+    return {'mode': mode, 'red': r, 'green': g, 'blue': b,
+            'on_delay': on_delay, 'off_delay': off_delay}
+
+def saveState(path=None):
+    #Write settings atomically (temp file + rename) so a power cut mid-write
+    #can't leave a corrupt file. Never raises: a failed save must not stop the clock.
+    path = path or STATE_FILE
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w') as f:
+            json.dump(getState(), f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.rename(tmp, path)   # atomic on POSIX
+    except (IOError, OSError) as e:
+        print("Could not save state to", path, ":", e)
+
+def loadState(path=None):
+    #Restore saved settings. Anything missing or invalid is skipped, so a
+    #damaged or hand-edited file just falls back to the defaults.
+    global red_dutycycle, green_dutycycle, blue_dutycycle
+    global on_delay, off_delay, mode, saved_dutycycles
+    path = path or STATE_FILE
+    try:
+        with open(path) as f:
+            state = json.load(f)
+        if not isinstance(state, dict):
+            raise ValueError("not a JSON object")
+    except IOError:
+        print("No saved state at", path, "- using defaults")
+        return False
+    except ValueError as e:
+        print("Ignoring unreadable state file", path, ":", e)
+        return False
+
+    def number(key, low, high):
+        v = state.get(key)
+        # bool is an int subclass; nan fails the range test
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and low <= v <= high:
+            return v
+        return None
+
+    colours = [number(k, 0, 100) for k in ('red', 'green', 'blue')]
+    if None not in colours:
+        saved_dutycycles = tuple(colours)
+        red_dutycycle, green_dutycycle, blue_dutycycle = colours
+    on = number('on_delay', *ON_DELAY_RANGE)
+    off = number('off_delay', *OFF_DELAY_RANGE)
+    if on is not None:
+        on_delay = on
+    if off is not None:
+        off_delay = off
+    if state.get('mode') == 'lowpower':
+        mode = 'lowpower'
+        red_dutycycle = green_dutycycle = blue_dutycycle = 0
+    print("Restored state from", path, ":", getState())
+    return True
+
 def applyCommand(cmd):
     #Apply one (type, key, value) command taken from CommandQueue.
     global red_dutycycle, blue_dutycycle, green_dutycycle
@@ -234,6 +306,7 @@ class varThread (threading.Thread):
             if cmd is not None:
                 print("Got command from queue: ", cmd)
                 applyCommand(cmd)
+                saveState()
 
             exit_event.wait(0.1)
 
@@ -361,6 +434,8 @@ def main():
         print("Driver 0: ", MyDriver[0].displayDriver())
         print("Driver 1; ", MyDriver[1].displayDriver())
         print("Driver 2; ", MyDriver[2].displayDriver())
+
+        loadState()
 
         #Startup display loop - cycle through digits, displaying each for delay 0.5s
         loops = int((0.5 / (on_delay + off_delay))/2)
