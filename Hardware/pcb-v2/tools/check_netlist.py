@@ -114,10 +114,10 @@ def main(sch):
             exp_pin = str(BCM_TO_PIN[BOARD_DRIVERS[idx][3 - bit]])
             check(net == '%s_B%d' % (p, bit) and ('J3', exp_pin) in nets.get(net, ()),
                   '%s input for bit %d should come from GPIO %d (J3 pin %s), net is %s' % (drv, bit, BOARD_DRIVERS[idx][3 - bit], exp_pin, net))
-    for colour, ref in (('red', 'RB1'), ('green', 'RB2'), ('blue', 'RB3')):
-        if colour in leds:
-            net = net_of(nets, ref, '1')
-            check(('J3', str(BCM_TO_PIN[leds[colour]])) in nets.get(net, ()), 'LED %s should come from GPIO %d' % (colour, leds[colour]))
+    check(nets[net_of(nets, 'U4', '2')] == {('J3', str(BCM_TO_PIN[10])), ('U4', '2')}, 'LED data comes from GPIO 10 into the level shifter')
+    if leds:
+        notes.append('clock_queue.py still drives three PWM LED lines (GPIO %s): the board has addressable LEDs on GPIO 10, so '
+                     'update the code when the board is final' % sorted(leds.values()))
     # anode select: the board uses GPIO 23 (units) / 18 (tens); the code still has the old v1 pins until updated
     board_anode = {0: 'SEL_U', 1: 'SEL_T'}
     want = {0: 23, 1: 18}
@@ -127,17 +127,16 @@ def main(sch):
             notes.append('clock_queue.py MyAnodePin[%d] = %s but the board uses GPIO %d: update the code when the board is final'
                          % (k, anodes.get(k), want[k]))
 
-    # 5. LED channels
+    # 5. addressable LEDs: GPIO 10 -> U4 -> R2 -> LED6 -> ... -> LED1. Header: 1 data in, 2 +5 V, 3 data out, 4 GND
+    check(nets[net_of(nets, 'U4', '7')] == {('U4', '7'), ('R2', '1')}, 'level shifter output goes to the series resistor')
+    check(nets[net_of(nets, 'R2', '2')] == {('R2', '2'), ('LED6', '1')}, 'series resistor feeds LED6, the first in the chain')
+    for n in range(2, 7):
+        check(nets[net_of(nets, 'LED%d' % n, '3')] == {('LED%d' % n, '3'), ('LED%d' % (n - 1), '1')},
+              'LED%d data out should feed LED%d data in' % (n, n - 1))
     for n in range(1, 7):
-        for col in 'RGB':
-            led_k = net_of(nets, 'LED%d' % n, {'R': '1', 'G': '3', 'B': '4'}[col])
-            check(led_k is not None and nets[led_k] == {('LED%d' % n, {'R': '1', 'G': '3', 'B': '4'}[col]), ('L%s%d' % (col, n), '1')},
-                  'LED%d %s cathode net' % (n, col))
-        check(net_of(nets, 'LED%d' % n, '2') == '+5V', 'LED%d anode' % n)
-    for i, col in enumerate('RGB', 1):
-        bus = net_of(nets, 'QL%d' % i, '1')       # the colour bus has no label: check what is on it, not its name
-        want_bus = {('QL%d' % i, '1')} | {('L%s%d' % (col, n), '2') for n in range(1, 7)}
-        check(bus is not None and nets[bus] == want_bus and net_of(nets, 'QL%d' % i, '3') == 'GND', 'QL%d wiring' % i)
+        check(('LED%d' % n, '2') in nets['+5V'] and ('LED%d' % n, '4') in nets['GND'], 'LED%d power' % n)
+        check(('CL%d' % n, '1') in nets['+5V'] and ('CL%d' % n, '2') in nets['GND'], 'CL%d decoupling' % n)
+    check(('U4', '6') in nets['+5V'] and all(('U4', p) in nets['GND'] for p in ('3', '4')), 'level shifter power and unused input')
 
     # 6. rails
     check(('J3', '2') in nets['+5V'] and ('J3', '4') in nets['+5V'], 'Pi 5 V pins 2 and 4 must be on +5V')

@@ -22,9 +22,9 @@ All through-hole. Tubes on top; everything else on the bottom (LEDs excepted).
 
 ## 2. 5 V rail (Pi + K155ID1 + LEDs + HV module)
 
-The supply feeds the rail directly (no regulator). Budget about 2.2 A worst case: Pi Zero 2 W up to ~1.2 A, LEDs ~0.4 A,
-ICs ~0.07 A, HV module ~0.5 A *(estimates)*. 5 V feeds header pins 2 and 4 (Pi power), the LED anodes, the three K155ID1
-chips (100 nF decoupling each) and the HV module. The Pi's micro-USB power must stay unplugged; this is silkscreened next to
+The supply feeds the rail directly (no regulator). Budget about 2.2 A worst case: Pi Zero 2 W up to ~1.2 A, LEDs ~0.4 A at full white,
+ICs ~0.07 A, HV module ~0.5 A *(estimates)*. 5 V feeds header pins 2 and 4 (Pi power), the six LEDs, the LED level shifter, the
+three K155ID1 chips (100 nF decoupling each) and the HV module. The Pi's micro-USB power must stay unplugged; this is silkscreened next to
 the header.
 
 ## 3. High voltage
@@ -95,20 +95,20 @@ The code change is the two anode-pin constants in `clock_queue.py` (`MyAnodePin`
 
 ## 6. LED backlight
 
-6 common-anode RGB LEDs (Q3), anodes on 5 V. Per colour, the six LED cathodes (each through its own series resistor)
-join one bus, switched by one NPN (BC337 class) to GND, base through 1 k from the GPIO (27 red, 17 green, 22 blue) with a
-10 k pull-down. Each channel carries up to 6 x I_LED: at 15 mA that is 90 mA; the NPN has a wide margin, and its base current
-(3.3 - 0.7) / 1k ~ 2.6 mA saturates it.
-Decision: keep one series resistor per colour **per LED** (18 in total) rather than one shared per colour. Parallel LEDs
-on one resistor split the current by their forward-voltage spread, and blue/green have only ~1.8 V of headroom on 5 V, so
-a 0.1-0.2 V mismatch would make some tubes much brighter than others.
+6 addressable 5 mm RGB LEDs (APA106 or PL9823 type, each with its own controller), powered from 5 V and chained on one data
+line. There are no LED series resistors or switching transistors, and each tube can have its own colour.
 
-Physical: each LED is pushed from the back through the tube's widened (5.3 mm) hole, dome to the front, and its four
-legs are bent over and soldered into four plated holes (1.27 mm pitch) in line with cathodes 4 and 8. The hole is 4.3 mm south of the
-tube centre (towards the LHDP pin), leaving room for tracks between hole and pads.
+Data path: GPIO 10 (SPI MOSI) -> U4 (TC4427 non-inverting MOSFET driver on 5 V, used as a level shifter: its 2.4 V input
+threshold accepts the Pi's 3.3 V; one of its two channels is used, the other input to GND) -> R2 (330 ohm) -> LED6 ->
+LED5 -> ... -> LED1. LED6 is first because the chain runs left to right on the board. LED1's data out is unconnected.
 
-Resistors (set once the LED is known): R = (5 - Vf) / I. For example, at 15 mA, a red LED (Vf ~ 2.0 V) needs
-about 200 ohm, and green/blue (Vf ~ 3.0-3.2 V) about 120-130 ohm. Placeholder only.
+Physical: each LED is pushed from the back through the tube's widened (5.3 mm) hole, dome to the front. It is not
+soldered to the board: it has its own lead ending in a 4-way 0.1" female connector, which plugs into a male pin header
+(LED1-LED6, back side). Header pins: 1 data in, 2 +5 V, 3 data out, 4 GND. A 100 nF capacitor (CL1-CL6) sits on the board
+beside each header. The hole is 4.3 mm north of the tube centre (towards cathode 6).
+
+*(Verify before making the leads)*: the leg order of the LED bought, which differs between parts and listings. The lead can
+reorder the wires to suit the header. Also check its data-high threshold, timing and colour order.
 
 ## 7. Pi header (2x20, bottom side)
 
@@ -117,7 +117,7 @@ sections 5-6. Ground is one net on this board (v1 left the logic and HV grounds 
 
 ## 8. Open items before the schematic
 
-- HV module choice, footprint and pinout (Q5); LED part and resistor values (Q3).
+- HV module choice, footprint and pinout (Q5); LED part and its leg order (Q3).
 - Confirm the anode-select GPIOs (section 5) and the default-low behaviour at reset.
 - KiCad 10 installed; then re-validate the generated files with it.
 - IN-12 datasheet confirmation of the current/voltage figures.

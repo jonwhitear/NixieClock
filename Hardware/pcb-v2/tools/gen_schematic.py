@@ -84,7 +84,7 @@ PI_PINS = {
     '22': 'M_B3', '18': 'M_B2', '21': 'M_B1', '24': 'M_B0',      # GPIO 25, 24, 9, 8   (minutes)
     '7': 'H_B3', '3': 'H_B2', '5': 'H_B1', '10': 'H_B0',         # GPIO 4, 2, 3, 15    (hours)
     '16': 'SEL_U', '12': 'SEL_T',                                # GPIO 23 (units), GPIO 18 (tens)
-    '13': 'PWM_R', '11': 'PWM_G', '15': 'PWM_B',                 # GPIO 27, 17, 22
+    '19': 'LED_DATA',                                            # GPIO 10 (SPI MOSI): addressable LED chain
     '35': 'HV_ON',                                               # GPIO 19: high = HV module enabled
 }
 
@@ -297,15 +297,13 @@ def anode_switch(i, name, sel, ax, ay):
 
 
 def led_unit(n, lx, ly):
-    add('LED%d' % n, 'Device', 'LED_RAGB', 'RGB CA (TBD)', 'LED_THT:LED_D5.0mm-4_RGB',
-        {'RK': 'LEDK_R%d' % n, 'A': '+5V', 'GK': 'LEDK_G%d' % n, 'BK': 'LEDK_B%d' % n}, lx, ly)
-    xf = BYREF['LED%d' % n]['x'] - 10.16
-    for col, pin, dy, val in [('R', 'RK', -10.16, '200'), ('G', 'GK', 0, '120'), ('B', 'BK', 10.16, '120')]:
-        ref = 'L%s%d' % (col, n)
-        add(ref, 'Device', 'R', val + ' (TBD)', R_FLAT_FP, {'1': 'LEDK_%s%d' % (col, n), '2': 'LED_' + col},
-            xf - 2.54 - 3.81, BYREF['LED%d' % n]['y'] + dy, rot=270)
-        px, py = P('LED%d' % n, pin)
-        W('LEDK_%s%d' % (col, n), 'LED%d.%s' % (n, pin), (xf, py), (xf, BYREF['LED%d' % n]['y'] + dy), '%s.1' % ref)
+    """One addressable LED (APA106 / PL9823 type) on its own lead. Header: 1 data in, 2 +5 V, 3 data out, 4 GND."""
+    nets = {'1': 'LED_D%d' % n, '2': '+5V', '4': 'GND'}
+    if n > 1:
+        nets['3'] = 'LED_D%d' % (n - 1)          # the chain runs LED6 -> LED1, left to right on the board
+    add('LED%d' % n, 'Connector_Generic', 'Conn_01x04', 'LED lead', 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
+        nets, lx, ly, 'Lead to an addressable 5 mm RGB LED', rails='side')
+    add('CL%d' % n, 'Device', 'C', '100nF', C_FP, {'1': '+5V', '2': 'GND'}, lx + 20.32, ly)
 
 
 def build():
@@ -396,17 +394,15 @@ def build():
                 seg(net, (xd, ty), (P(t, str(dig))[0], ty))
             LABELS.append(dict(text=net, x=round(x0 + 2.54, 4), y=y0, angle=0))
 
-    # ---- LED backlight: 6 common-anode RGB LEDs, one shared switch per colour
+    # ---- LED backlight: 6 addressable RGB LEDs on one data line, buffered from 3.3 V to 5 V
     for n in range(1, 7):
         led_unit(n, 85 + 52 * (n - 1), 345)
-    for i, col in enumerate('RGB'):
-        qx, qy = 480 + 60 * i, 345
-        add('QL%d' % (i + 1), 'Transistor_BJT', 'BC337', 'BC337', TO92,
-            {'B': 'QLB_' + col, 'C': 'LED_' + col, 'E': 'GND'}, qx, qy)
-        xb = BYREF['QL%d' % (i + 1)]['x'] - 5.08
-        add('RL%d' % (i + 1), 'Device', 'R', '10k', R_FLAT_FP, {'1': 'QLB_' + col, '2': 'GND'}, xb - 3.81, qy + 3.81)
-        add('RB%d' % (i + 1), 'Device', 'R', '1k', R_FLAT_FP, {'1': 'PWM_' + col, '2': 'QLB_' + col}, xb - 3.81 - 11.43, qy, rot=90)
-        W('QLB_' + col, 'RB%d.2' % (i + 1), 'RL%d.1' % (i + 1), 'QL%d.B' % (i + 1))
+    # TC4427 MOSFET driver used as a level shifter: its inputs accept 3.3 V (2.4 V minimum high). Channel B is unused
+    add('U4', 'Driver_FET', 'TC4427xOA', 'TC4427CPA', 'Package_DIP:DIP-8_W7.62mm_Socket',
+        {'2': 'LED_DATA', '3': 'GND', '4': 'GND', '6': '+5V', '7': 'LED_BUF'}, 450, 345,
+        'Level shifter for the LED data line (non-inverting driver, channel A)')
+    add('CD4', 'Device', 'C', '100nF', C_FP, {'1': '+5V', '2': 'GND'}, 480, 345)
+    add('R2', 'Device', 'R', '330', R_FLAT_FP, {'1': 'LED_BUF', '2': 'LED_D6'}, 510, 345)
 
     # ---- mounting holes
     for i, (x, y) in enumerate([(640, 40), (665, 40), (640, 65), (665, 65)]):
@@ -687,7 +683,7 @@ NOTES = [('POWER INPUT (single 5 V supply)', 25, 30), ('HIGH VOLTAGE MODULE + TE
          ('ANODE SWITCH: TENS TUBES (NX2, NX4, NX6)', 375, 22),
          ('SECONDS: driver U1, tubes NX1 (units) and NX2 (tens)', 30, 148),
          ('MINUTES: driver U2, tubes NX3 and NX4', 220, 148), ('HOURS: driver U3, tubes NX5 and NX6', 410, 148),
-         ('LED BACKLIGHT: 6 common-anode RGB LEDs, one switch per colour', 30, 300)]
+         ('LED BACKLIGHT: 6 addressable RGB LEDs on one data line (LED6 first)', 30, 300)]
 
 
 _tube = None

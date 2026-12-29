@@ -16,7 +16,7 @@ Raspberry Pi that runs `clock_queue.py`.
 | 1 | Single board: tubes + anode/cathode drive + LED driver + HV supply | owner |
 | 2 | Tubes on one side (top); everything else on the other (bottom). Exception: the LEDs (decision 11) | owner |
 | 3 | **Revised:** one external **5 V** supply (about 3 A; 5.1 V preferred) powers everything, including the Pi and the high voltage. No 12 V rail and no buck converter | owner |
-| 4 | Six IN-12 tubes, each with its own RGB LED below the base (common anode) | owner |
+| 4 | Six IN-12 tubes, each with its own RGB LED below the base. **Revised:** addressable LEDs (APA106 / PL9823 type), chained on one data line | owner |
 | 5 | Design in KiCad (9.0.7 is installed; the old KiCad files are v5 and only partial) | owner |
 | 6 | Fabricate with PCBWay's prototype service; multilayer is available | owner |
 | 7 | **Through-hole components only** (hand soldered); no SMD | owner |
@@ -32,14 +32,14 @@ Raspberry Pi that runs `clock_queue.py`.
 ## Block diagram
 
 ```
-5 V in --> PTC + TVS --> +5V rail --+--> Pi (via 40-pin header) + LED anodes + K155ID1 x3
+5 V in --> PTC + TVS --> +5V rail --+--> Pi (via 40-pin header) + 6 addressable LEDs + K155ID1 x3
                                     |
                                     +--> HV module (~180 V) --> 2 anode switches (HV PNP, level-shifted by HV NPN)
                                                     --> 6 anode resistors --> 6 tubes (anodes)
 
 Pi GPIO --> 3 x K155ID1 (BCD)  --> cathodes (each driver feeds the 2 tubes of its pair, in parallel)
 Pi GPIO --> 2 anode-select lines (units / tens)
-Pi GPIO --> 3 PWM lines --> 3 NPN transistors --> RGB LED cathodes (6 LEDs, one colour per line)
+Pi GPIO --> 1 data line --> TC4427 level shifter --> 6 addressable RGB LEDs in a chain
 ```
 
 ## Requirements by block
@@ -51,8 +51,8 @@ trips the PTC. Budget the drop of the PTC and connector too (about 0.1-0.3 V at 
 Pi supplies are) and mark the polarity on the silkscreen. The Pi's under-voltage threshold is about 4.63 V *(verify)*.
 
 **Through-hole parts.** Everything is through-hole, so candidates must come in that form (to be confirmed per part,
-checking ratings and stock): HV transistors in TO-92; small TO-92 NPN
-transistors (BC337 class) for the LED lines, which work directly from 3.3 V GPIO. Resistors
+checking ratings and stock): HV transistors in TO-92; a DIP
+level shifter (TC4427) for the LED data line. Resistors
 axial or radial, 0.25 W or larger as required.
 
 **5 V rail and power budget.** The supply feeds the rail directly. Estimated worst case at 5 V: Pi Zero 2 W up to ~1.2 A,
@@ -95,9 +95,10 @@ Each driver feeds the matching tube in the units and the tens group, with **all 
 paralleled on the board** (v1 needed 30 hand-wired links). Use DIP sockets. These chips are obsolete (new-old-stock),
 so check supply before committing (Q2).
 
-**LEDs.** 6 common-anode RGB LEDs, mounted in bezels on the tube side (decision 11). Anodes to 5 V; each colour channel (red/green/blue) is shared by all six LEDs
-and switched by one low-side NPN transistor driven from a GPIO through a base resistor. **One current-limit resistor per LED
-per colour (18)**, since the colours have different forward voltages. Matches the current code (3 PWM lines).
+**LEDs.** 6 addressable RGB LEDs (decision 4), mounted in bezels on the tube side (decision 11), powered from 5 V. One GPIO
+drives the chain through a 3.3 V to 5 V buffer and a series resistor. Each LED plugs into the board on its own 4-wire lead,
+and its 100 nF capacitor is on the board. This replaces the three shared PWM channels, their transistors and the 18
+resistors, which did not leave room to route the board. The LED code in `clock_queue.py` has to be rewritten.
 The LED part, bezel and position depend on the tube base and need measuring (Q3).
 
 **Pi interface.** 2x20 female header on the **bottom**, so the board sits on top of the Pi (HAT-style) with the
@@ -136,7 +137,7 @@ Start from the current `clock_queue.py` assignment, with two proposed changes.
 | Seconds driver A,B,C,D | 8, 24, 25, 7 | code's `A` is the most significant bit; K155ID1 input `A` is the least |
 | Minutes driver A,B,C,D | 20, 12, 16, 21 | |
 | Hours driver A,B,C,D | 19, 6, 13, 26 | |
-| LED red / green / blue | 27, 17, 22 | |
+| LED data | 10 | SPI MOSI, to the addressable LEDs; `clock_queue.py` needs new LED code |
 | Anode select (units / tens) | **2, 3 today; propose moving** | GPIO 2/3 have the Pi's fixed 1.8 k pull-ups to 3.3 V, so an NPN driven from them would be on at boot and can't be reliably pulled down. Choose pins in the 9-27 range, which default low at reset (BCM283x datasheet; verify). `clock_queue.py` needs a two-constant change |
 
 On the new board, the header-to-driver wiring is whatever we draw, so it is documented in the schematic and this

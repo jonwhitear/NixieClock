@@ -44,7 +44,7 @@ TUBE_X = {6: 12.13, 5: 34.96, 4: 62.80, 3: 85.79, 2: 113.69, 1: 136.52}      # N
 # Mounting holes (M3 clearance 3.2 mm), 4 mm in from each edge so the screw heads sit on the board (v1's were uneven).
 HOLES = [(4.0, 4.0), (146.0, 4.0), (146.0, 61.0), (4.0, 61.0)]
 LED_HOLE = 5.3                           # enlarged centre hole: the 5 mm LED goes through it from the back
-LED_HOLE_DY = 4.3                        # hole south of the tube centre (towards LHDP), leaving room for tracks above it
+LED_HOLE_DY = -4.3                       # hole north of the tube centre (towards cathode 6), leaving room to route by the LHDP pin
 LED_PAD_Y0 = -5.4                        # top of the LED pads from the tube centre: pad centres in line with cathodes 4 and 8
 LED_PAD_W, LED_PAD_L = 1.07, 1.8         # four plated holes at the LED's 1.27 mm leg pitch; the legs are bent over and pushed through
 LED_DY_UNUSED = 19.0                            # LED centre below its tube centre, on the tube side (a guess: see README)
@@ -432,7 +432,7 @@ def write_project_rules(pro_path):
         return c
     classes = [cls('Default'),
                cls('HV', clearance=0.9, track_width=0.4),
-               cls('Cathode', clearance=0.6, track_width=0.25),
+               cls('Cathode', clearance=0.3, track_width=0.25),
                cls('Power', clearance=0.2, track_width=0.6, via_diameter=0.9, via_drill=0.45)]
     patterns = [('HV', '/HV'), ('HV', '/ANBUS_*'), ('HV', 'Net-(NX?-PadA)'), ('HV', '/QNC_*'), ('HV', '/QPB_*'),
                 ('Cathode', '/KS*'), ('Cathode', '/KM*'), ('Cathode', '/KH*'),
