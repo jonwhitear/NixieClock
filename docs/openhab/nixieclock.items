@@ -1,11 +1,22 @@
-// Items for the Nixie Clock Thing in nixieclock.things. See docs/MQTT.md.
+// Items for the Nixie Clock Thing in nixieclock.things. See docs/MQTT.md. NOT TESTED on a live openHAB system.
 
 Group gNixieClock "Nixie Clock"
 
-Dimmer NixieClock_Red       "Backlight red [%d %%]"    (gNixieClock) { channel="mqtt:topic:nixieclock:red" }
-Dimmer NixieClock_Green     "Backlight green [%d %%]"  (gNixieClock) { channel="mqtt:topic:nixieclock:green" }
-Dimmer NixieClock_Blue      "Backlight blue [%d %%]"   (gNixieClock) { channel="mqtt:topic:nixieclock:blue" }
-Dimmer NixieClock_Backlight "Backlight (all)"          (gNixieClock) { channel="mqtt:topic:nixieclock:backlight" }
-Switch NixieClock_LowPower  "Low power mode"           (gNixieClock) { channel="mqtt:topic:nixieclock:lowpower" }
-Number NixieClock_OnDelay   "Tube on time [%.3f s]"    (gNixieClock) { channel="mqtt:topic:nixieclock:onDelay" }
-Number NixieClock_OffDelay  "Tube off time [%.3f s]"   (gNixieClock) { channel="mqtt:topic:nixieclock:offDelay" }
+String NixieClock_Scene       "Backlight scene [%s]"          (gNixieClock) { channel="mqtt:topic:nixieclock:scene" }
+String NixieClock_Scenes      "Available scenes [%s]"         (gNixieClock) { channel="mqtt:topic:nixieclock:scenes" }
+Color  NixieClock_Colour      "Backlight colour"              (gNixieClock) { channel="mqtt:topic:nixieclock:colour" }
+Dimmer NixieClock_Brightness  "Backlight brightness [%d %%]"  (gNixieClock) { channel="mqtt:topic:nixieclock:brightness" }
+Number NixieClock_Speed       "Backlight speed [%d %%]"       (gNixieClock) { channel="mqtt:topic:nixieclock:speed" }
+Switch NixieClock_HourlySweep "Hourly sweep"                  (gNixieClock) { channel="mqtt:topic:nixieclock:hourlySweep" }
+String NixieClock_Alert       "Backlight alert"               (gNixieClock) { channel="mqtt:topic:nixieclock:alert" }
+Switch NixieClock_LowPower    "Low power mode"                (gNixieClock) { channel="mqtt:topic:nixieclock:lowpower" }
+Number NixieClock_OnDelay     "Tube on time [%.3f s]"         (gNixieClock) { channel="mqtt:topic:nixieclock:onDelay" }
+Number NixieClock_OffDelay    "Tube off time [%.3f s]"        (gNixieClock) { channel="mqtt:topic:nixieclock:offDelay" }
+
+// Solar surplus. Don't add a new item if you already have one: add the second channel below to yours.
+// The "follow" profile sends every state update of the item to the clock as a command, without a rule.
+//
+// Number:Power Your_Solar_Surplus "Solar surplus [%.0f W]" {
+//     channel="<the channel it already has>",
+//     channel="mqtt:topic:nixieclock:surplus" [ profile="system:follow" ]
+// }

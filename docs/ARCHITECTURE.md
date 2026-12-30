@@ -22,7 +22,8 @@ A 6-tube nixie clock, **multiplexed** as three tube pairs. All numbers are **BCM
   - anode pin **18** enables the *tens* tube of each pair
 - High voltage enable: pin **19**, high = on. It is switched on at startup, once the anodes are off. A pull-down on the
   board turns the high voltage off when the pin is released (program exit, or before the Pi has booted).
-- Backlight: six addressable LEDs in one chain on pin **10** (SPI MOSI). See *Pi setup* below.
+- Backlight: six addressable LEDs, one under each tube, in one chain on pin **10** (SPI MOSI). The first LED in the
+  chain is under the leftmost (tens of hours) tube. See *Pi setup* and *Backlight* below.
 
 ## Pi setup
 
@@ -58,38 +59,48 @@ It is called in a tight loop, so brightness is set by the duty of `on_delay` vs 
 | Thread | Job |
 |--------|-----|
 | main | startup digit sweep 0-9, starts the threads below, then runs the Flask API (blocking, built by `create_app()`) |
-| `varThread` | every 0.1 s: reads the clock into the global digit variables, and **drains `CommandQueue`** via `applyCommand()` (the only place state is changed by API commands) |
+| `varThread` | every 0.1 s: reads the clock into the global digit variables, and **drains `CommandQueue`** via `applyCommand()`, then saves and publishes once |
 | `displayThread` | loops forever on `displayDigits`; during `second == 30` runs a 1 s random-digit "anti-poisoning" effect |
-| `backlightThread` | once a second sends the global brightness values to all six LEDs |
+| `backlightThread` | 25 times a second (`LED_FPS`) renders a frame and writes it to the LEDs if it changed, and once a second regardless |
 
-State is shared through module globals. The API never changes state directly: it validates the request and
-puts a `(type, key, value)` tuple on `CommandQueue` (max 10 items); `varThread` applies it.
+The clock's state is in module globals; the backlight's is in `lights`, a `backlight.Engine` with its own lock.
+The API validates each request and puts a `(type, key, value)` tuple on `CommandQueue` (max 10 items); `varThread`
+applies it. The exceptions are alerts and the solar figure, which go straight to the engine: every queued command
+writes to the SD card and republishes state.
 
-Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('dutycycle', colour, 0-100)`, `('delay', 'on'|'off', float)`.
+Command tuples: `('mode', 'lowpower'|'normal', 0)`, `('delay', 'on'|'off', float)`, and `(name, None, value)` for
+`scene`, `colour` (an `(h, s, b)` tuple), `brightness`, `speed` and `hourly_sweep` (a bool).
 
-Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight forced to 0, duty-cycle
-commands ignored until back in `normal`). Switching back to `normal` restores the previous backlight colour.
+Modes: `normal` (on 0.01 / off 0) and `lowpower` (on 0.005 / off 0.005, backlight off). Backlight settings changed
+in `lowpower` show on return to `normal`.
+
+## Backlight
+
+`backlight.py` holds the effects, scenes, alerts and settings, and knows nothing about hardware, so it can be tested
+and previewed (`tools/preview_backlight.py`) anywhere. `Engine.render()` returns six colours; `Backlight.show()` in
+`clock_queue.py` applies gamma correction (`backlight.GAMMA`) and encodes them for SPI. Scenes and alerts are defined
+in `scenes.json`, plus the optional `nixieclock_scenes.json`: see [SCENES.md](SCENES.md).
 
 ## MQTT
 
 Optional, enabled by `NIXIE_MQTT_HOST`. `nixie_mqtt.MqttBridge` runs paho's own network thread: it turns incoming
 `.../set` messages into `submitCommand()` calls (same validation and the same `CommandQueue` as the HTTP API)
-and `varThread` calls `publishState()` after each applied command. See [MQTT.md](MQTT.md).
+and `varThread` calls `publishState()` after applying commands. See [MQTT.md](MQTT.md).
 
 ## Persisted state
 
-After every command `varThread` applies, the settings are written to a JSON file, and `loadState()` reads it
-at startup (before the digit sweep), so a reboot or power cut keeps your colour, brightness and mode.
+After applying commands `varThread` writes the settings to a JSON file, and `loadState()` reads it at startup
+(before the digit sweep), so a reboot or power cut keeps your scene, colour and other settings.
 
 - File: `nixieclock_state.json` next to `clock_queue.py` (git-ignored); override with `NIXIE_STATE_FILE`.
   The service runs as root, so that directory must be writable by it.
-- Contents: `mode`, `red`, `green`, `blue` (the normal-mode colours, even when saved in `lowpower`),
-  `on_delay`, `off_delay`.
+- Contents: `mode`, `scene`, `colour` (`h,s,b`), `brightness`, `speed`, `hourly_sweep`, `on_delay`, `off_delay`.
+  Alerts and the solar figure are never saved.
 - Writes are atomic (temp file, `fsync`, rename) so a power cut mid-write can't corrupt it. A failed write
   is logged and ignored; it never stops the clock.
-- On load every value is range-checked; a missing, unreadable or invalid file/value falls back to the default
-  (the three colours are taken all-or-nothing). Delete the file to reset to defaults.
-- Writes happen only when a command is applied (a few per user action), so SD-card wear is negligible.
+- On load every value is checked; a missing, unreadable or invalid file/value falls back to the default, and a saved
+  scene that no longer exists becomes `solid`. Delete the file to reset to defaults.
+- Commands waiting together are saved once, so SD-card wear is negligible.
 
 ## Time
 
@@ -109,7 +120,7 @@ Fixed (see git history; covered by `tests/test_clock_queue.py` where it can be t
 5. `varThread` held a lock (and printed) for its whole loop body; no lock now.
 6. The random-digit effect now runs once per minute at :30 instead of re-triggering on stale time.
 7. Digits are ints (`//`) rather than floats.
-11. Leaving `lowpower` now restores the previous backlight colour instead of leaving it off.
+11. Leaving `lowpower` brings the backlight back instead of leaving it off.
 12. Settings are remembered across restarts (see *Persisted state*).
 13. The API host/port can be set with `NIXIE_HOST` / `NIXIE_PORT` (defaults `0.0.0.0` / `5000`).
 

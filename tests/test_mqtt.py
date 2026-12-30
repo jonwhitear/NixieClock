@@ -3,16 +3,20 @@
 Run from the repo root:  python3 -m unittest discover -s tests -v
 """
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
-import test_clock_queue  # noqa: F401  (installs the fake RPi.GPIO)
+import test_clock_queue  # noqa: E402  (installs the fake RPi.GPIO)
+import backlight
 import clock_queue as c
 import nixie_mqtt as m
 
-STATE = {'mode': 'normal', 'red': 10, 'green': 20, 'blue': 30,
-         'on_delay': 0.01, 'off_delay': 0}
+STATE = {'mode': 'normal', 'scene': 'ocean', 'colour': '30,100,100', 'brightness': 50,
+         'speed': 100, 'hourly_sweep': 'ON', 'on_delay': 0.01, 'off_delay': 0,
+         'scenes': 'ocean,solid'}
 
 
 class FakeClient(object):
@@ -78,15 +82,17 @@ class ParseTests(unittest.TestCase):
         return m.parse_command('nixieclock', topic, payload)
 
     def test_commands(self):
-        self.assertEqual(self.p('nixieclock/dutycycle/red/set', '80'), ('dutycycle', 'red', '80'))
-        self.assertEqual(self.p('nixieclock/dutycycle/all/set', 'ON'), ('dutycycle', 'all', '100'))
-        self.assertEqual(self.p('nixieclock/dutycycle/all/set', 'off'), ('dutycycle', 'all', '0'))
+        for name, payload in (('scene', 'ocean'), ('colour', '#ff0000'), ('brightness', 'ON'),
+                              ('speed', '200'), ('hourly_sweep', 'OFF'), ('alert', 'doorbell')):
+            self.assertEqual(self.p('nixieclock/%s/set' % name, ' %s ' % payload), (name, None, payload))
+        self.assertEqual(self.p('nixieclock/solar/surplus/set', '1.2 kW'), ('surplus', None, '1.2 kW'))
         self.assertEqual(self.p('nixieclock/delay/off/set', ' 0.002 '), ('delay', 'off', '0.002'))
         self.assertEqual(self.p('nixieclock/mode/set', 'LowPower'), ('mode', 'lowpower', 'lowpower'))
 
     def test_other_topics_ignored(self):
-        for t in ('nixieclock/dutycycle/red', 'other/mode/set', 'nixieclock/bogus/set',
-                  'nixieclock/dutycycle/red/extra/set', 'nixieclock/status'):
+        for t in ('nixieclock/scene', 'other/mode/set', 'nixieclock/bogus/set',
+                  'nixieclock/dutycycle/red/set', 'nixieclock/solar/set', 'nixieclock/scenes/set',
+                  'nixieclock/surplus/set', 'nixieclock/status'):
             self.assertIsNone(self.p(t, '1'), t)
 
 
@@ -102,11 +108,13 @@ class BridgeTests(unittest.TestCase):
         b, client, _ = make()
         b._on_connect(client, None, {}, 0)
         self.assertEqual(sorted(client.subscribed), [
-            'nixieclock/delay/+/set', 'nixieclock/dutycycle/+/set', 'nixieclock/mode/set'])
+            'nixieclock/+/set', 'nixieclock/delay/+/set', 'nixieclock/solar/surplus/set'])
         pub = dict((t, (p, r)) for t, p, r in client.published)
         self.assertEqual(pub['nixieclock/status'], ('online', True))
-        self.assertEqual(pub['nixieclock/dutycycle/red'], ('10', True))
-        self.assertEqual(pub['nixieclock/dutycycle/blue'], ('30', True))
+        for name in ('scene', 'colour', 'brightness', 'speed', 'hourly_sweep', 'scenes'):
+            self.assertEqual(pub['nixieclock/' + name], (str(STATE[name]), True))
+        self.assertNotIn('nixieclock/alert', pub)
+        self.assertNotIn('nixieclock/solar/surplus', pub)
         self.assertEqual(pub['nixieclock/delay/on'], ('0.01', True))
         self.assertEqual(pub['nixieclock/mode'], ('normal', True))
 
@@ -117,19 +125,20 @@ class BridgeTests(unittest.TestCase):
 
     def test_message_is_submitted(self):
         b, client, calls = make()
-        b._on_message(client, None, Msg('nixieclock/dutycycle/red/set', '80'))
-        self.assertEqual(calls, [('dutycycle', 'red', '80')])
+        b._on_message(client, None, Msg('nixieclock/brightness/set', '80'))
+        self.assertEqual(calls, [('brightness', None, '80')])
 
     def test_retained_commands_ignored(self):
         b, client, calls = make()
         b._on_message(client, None, Msg('nixieclock/mode/set', 'lowpower', retain=True))
+        b._on_message(client, None, Msg('nixieclock/solar/surplus/set', '900', retain=True))
         self.assertEqual(calls, [])
 
     def test_rejected_command_resyncs_state(self):
         def reject(*a): raise ValueError("nope")
         b, client, _ = make(submit=reject)
-        b._on_message(client, None, Msg('nixieclock/dutycycle/red/set', '999'))
-        self.assertIn(('nixieclock/dutycycle/red', '10', True), client.published)
+        b._on_message(client, None, Msg('nixieclock/brightness/set', '999'))
+        self.assertIn(('nixieclock/brightness', '50', True), client.published)
 
     def test_unexpected_errors_and_bad_payload_do_not_raise(self):
         def explode(*a): raise RuntimeError("bug")
@@ -154,25 +163,44 @@ class WiringTests(unittest.TestCase):
     """The bridge's submit callback is clock_queue.submitCommand."""
 
     def setUp(self):
-        while not c.CommandQueue.empty():
-            c.CommandQueue.get_nowait()
+        test_clock_queue.drain()
+        test_clock_queue.fresh_lights()
 
     def test_valid_command_is_queued_validated(self):
-        c.submitCommand('dutycycle', 'red', '80.4')
-        self.assertEqual(c.CommandQueue.get_nowait(), ('dutycycle', 'red', 80))
+        c.submitCommand('brightness', None, '80.4')
+        self.assertEqual(c.CommandQueue.get_nowait(), ('brightness', None, 80))
         c.submitCommand('delay', 'off', '0.002')
         self.assertEqual(c.CommandQueue.get_nowait(), ('delay', 'off', 0.002))
         c.submitCommand('mode', 'lowpower', 'lowpower')
         self.assertEqual(c.CommandQueue.get_nowait(), ('mode', 'lowpower', 0))
 
     def test_invalid_commands_raise_and_queue_nothing(self):
-        for args in (('dutycycle', 'red', '101'), ('dutycycle', 'red', 'nan'),
-                     ('dutycycle', 'red', 'inf'), ('dutycycle', 'pink', '5'),
+        for args in (('brightness', None, '101'), ('brightness', None, 'nan'),
+                     ('speed', None, 'inf'), ('colour', None, 'pink'), ('scene', None, 'nope'),
+                     ('alert', None, 'nope'), ('surplus', None, 'nan'),
+                     ('hourly_sweep', None, '1'), ('dutycycle', 'red', '5'),
                      ('delay', 'on', '0'), ('delay', 'off', 'x'), ('mode', 'turbo', 'turbo'),
                      ('bogus', 'a', 'b')):
-            with self.assertRaises(ValueError):
+            with self.assertRaises(ValueError, msg=args):
                 c.submitCommand(*args)
         self.assertTrue(c.CommandQueue.empty())
+
+    def test_edited_scene_file_is_picked_up_and_published(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, 'mine.json')
+        c.lights = backlight.Engine(user_path=path)
+        b, client, _ = make()
+        b.get_state = c.publishedState
+        old, c.mqtt_bridge = c.mqtt_bridge, b
+        try:
+            with open(path, 'w') as f:
+                f.write('{"scenes": {"mine": {"effect": "solid"}}}')
+            c.submitCommand('scene', None, 'mine')
+        finally:
+            c.mqtt_bridge = old
+        published = dict((t, p) for t, p, _ in client.published)
+        self.assertIn('mine', published['nixieclock/scenes'].split(','))
 
     def test_full_queue_raises(self):
         for _ in range(10):
@@ -182,15 +210,15 @@ class WiringTests(unittest.TestCase):
 
     def test_end_to_end_with_fake_client(self):
         b, client, _ = make()
-        b.submit, b.get_state = c.submitCommand, c.getState
+        b.submit, b.get_state = c.submitCommand, c.publishedState
         old, c.mqtt_bridge = c.mqtt_bridge, b
         try:
-            b._on_message(client, None, Msg('nixieclock/dutycycle/green/set', '42'))
+            b._on_message(client, None, Msg('nixieclock/brightness/set', '42'))
             c.applyCommand(c.CommandQueue.get_nowait())
             c.publishState()
         finally:
             c.mqtt_bridge = old
-        self.assertIn(('nixieclock/dutycycle/green', '42', True), client.published)
+        self.assertIn(('nixieclock/brightness', '42', True), client.published)
 
     def test_start_without_host_is_disabled(self):
         os.environ.pop('NIXIE_MQTT_HOST', None)

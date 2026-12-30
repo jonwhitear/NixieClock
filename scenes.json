@@ -1,0 +1,31 @@
+{
+  "scenes": {
+    "solid": {"effect": "solid"},
+    "pairs": {"effect": "pairs", "colours": ["base", "#ff2060", "#2060ff"]},
+    "gradient": {"effect": "gradient", "colours": ["base", "#ff0060"]},
+    "sunset": {"effect": "gradient", "colours": ["#ffb000", "#ff3000", "#800060"]},
+    "rainbow": {"effect": "rainbow", "period": 30},
+    "pastel": {"effect": "rainbow", "period": 90, "spread": 0.6, "saturation": 50},
+    "breathe": {"effect": "breathe", "period": 6},
+    "candle": {"effect": "candle"},
+    "embers": {"effect": "candle", "colours": ["#ff3000", "#ff6000"], "depth": 0.7, "period": 0.5},
+    "ocean": {"effect": "wash", "colours": ["#0040ff", "#00c0a0", "#002080"], "period": 20},
+    "aurora": {"effect": "wash", "colours": ["#00ff60", "#0080ff", "#8000ff"], "period": 40},
+    "wash": {"effect": "wash", "colours": ["base", "#0040ff"], "period": 20},
+    "twinkle": {"effect": "twinkle", "colours": ["base", "#ffffff"]},
+    "fireflies": {"effect": "twinkle", "colours": ["#104020", "#c0ff20", "#ffd000"], "background": 0.5, "rate": 1.0, "period": 3},
+    "sweep": {"effect": "sweep"},
+    "digits": {"effect": "digits"},
+    "pulse": {"effect": "pulse"},
+    "daylight": {"effect": "daylight", "times": [
+      ["00:00", "#200800"], ["06:00", "#ff5000"], ["09:00", "#ffd0a0"], ["12:00", "#c0e0ff"],
+      ["17:00", "#ffb060"], ["20:00", "#ff4000"], ["23:00", "#200800"]]},
+    "solar": {"effect": "solar", "full": 1500, "hysteresis": 100, "import_full": 3000, "stale_after": 600,
+              "glow": 0.04, "fade": 2, "colours": ["#ff8c00", "#00ff00", "#ff0000", "#000060"]}
+  },
+  "alerts": {
+    "doorbell": {"effect": "flash", "colours": ["#0000ff"], "period": 0.5, "duration": 5, "in_lowpower": false},
+    "warning": {"effect": "flash", "colours": ["#ff0000", "#ff8c00"], "period": 1, "duration": 10},
+    "hourly_sweep": {"effect": "sweep_once", "colours": ["#ffffff"], "duration": 3}
+  }
+}

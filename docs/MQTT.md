@@ -39,7 +39,16 @@ and in `/etc/rc.local`:
 ```
 
 On Mosquitto, create the login with `mosquitto_passwd -c /etc/mosquitto/passwd nixieclock`. If you use ACLs, the
-clock needs **read** on `<base>/+/+/set` and `<base>/mode/set`, and **write** on the other `<base>/#` topics.
+clock needs **read** on `<base>/+/set` and `<base>/+/+/set` (the second covers the delays and the solar figure), and
+**write** on its state topics. For a clock with the default base:
+
+```
+user nixieclock
+topic read nixieclock/+/set
+topic read nixieclock/+/+/set
+topic write nixieclock/+
+topic write nixieclock/delay/+
+```
 
 TLS is not supported yet (plain MQTT on the LAN).
 
@@ -51,7 +60,13 @@ TLS is not supported yet (plain MQTT on the LAN).
 
 | Topic | Payload |
 |-------|---------|
-| `<base>/dutycycle/<red\|green\|blue\|all>/set` | `0`-`100` (decimals are rounded); `ON` = 100, `OFF` = 0 |
+| `<base>/scene/set` | scene name, see [SCENES.md](SCENES.md) |
+| `<base>/colour/set` | `h,s,b` (h 0-360, s and b 0-100) or `RRGGBB`, `#` optional |
+| `<base>/brightness/set` | `0`-`100`; `ON` = 100, `OFF` = 0. Scales every scene and alert |
+| `<base>/speed/set` | `10`-`400` %; 100 = as designed |
+| `<base>/hourly_sweep/set` | `ON` / `OFF` |
+| `<base>/alert/set` | alert name, or `off` to cancel |
+| `<base>/solar/surplus/set` | watts, negative = importing: `1234`, `-250`, `1234 W`, `1.2 kW` |
 | `<base>/delay/<on\|off>/set` | seconds, `on`: 0.001-0.05, `off`: 0-0.1 |
 | `<base>/mode/set` | `normal` or `lowpower` |
 
@@ -60,25 +75,33 @@ TLS is not supported yet (plain MQTT on the LAN).
 | Topic | Payload |
 |-------|---------|
 | `<base>/status` | `online` / `offline`. `offline` is the broker's last-will message, so it also fires if the Pi loses power or the network |
-| `<base>/dutycycle/<red\|green\|blue>` | `0`-`100`. While in `lowpower` this is the colour that comes back when you leave it (the backlight itself is off) |
+| `<base>/scene` | scene name |
+| `<base>/scenes` | the available scenes, comma-separated |
+| `<base>/colour` | `h,s,b`, whole numbers |
+| `<base>/brightness` | `0`-`100` |
+| `<base>/speed` | `10`-`400` |
+| `<base>/hourly_sweep` | `ON` / `OFF` |
 | `<base>/delay/<on\|off>` | seconds |
 | `<base>/mode` | `normal` / `lowpower` |
 
-State is published on every connect and after every applied command (whether it came from MQTT or HTTP), and
+Alerts and the solar figure have no state topic.
+
+State is published on every connect and after the queued commands are applied (whether they came from MQTT or HTTP), and
 the clock restores its saved settings on boot (see [persisted state](ARCHITECTURE.md#persisted-state)), so
 OpenHAB is correct after a restart of either side.
 
 Behaviour worth knowing:
 - **Retained commands are ignored**, otherwise the broker would replay an old command every time the clock
-  reconnects. Make sure your OpenHAB command topics are not retained (the default).
-- **An invalid command** (out of range, unknown colour, queue full) is logged and the clock re-publishes its real
+  reconnects. Make sure your OpenHAB command topics are not retained (the default). This includes the solar figure:
+  after a restart the `solar` scene shows "no data" until the next reading.
+- **An invalid command** (out of range, unknown name, queue full) is logged and the clock re-publishes its real
   state, so a UI that showed the rejected value snaps back.
-- There is no `all` state topic. Setting `dutycycle/all/set` updates the three colour topics.
+- In `lowpower` the backlight is off, but settings are still accepted and published.
 
 Quick test from a shell:
 ```sh
 mosquitto_sub -h mosquitto.local -u nixieclock -P ... -t 'nixieclock/#' -v
-mosquitto_pub -h mosquitto.local -u nixieclock -P ... -t nixieclock/dutycycle/red/set -m 80
+mosquitto_pub -h mosquitto.local -u nixieclock -P ... -t nixieclock/scene/set -m ocean
 ```
 
 ## OpenHAB
@@ -91,6 +114,18 @@ Sample files, using the MQTT binding's Generic MQTT Thing:
 They assume an existing broker bridge with UID `mqtt:broker:mosquitto`; change that to yours. The Thing uses
 `<base>/status` as its availability topic, so it shows OFFLINE in OpenHAB when the clock is down.
 
-> These samples follow the [MQTT binding documentation](https://www.openhab.org/addons/bindings/mqtt/) but
+> These samples follow the [MQTT binding documentation](https://www.openhab.org/addons/bindings/mqtt/) and the
+> [profile documentation](https://www.openhab.org/docs/configuration/items.html#profiles) but
 > have **not been run against a live OpenHAB instance**. Syntax differs slightly between OpenHAB versions
 > (and UI/YAML configuration is an alternative), so expect to adjust. The topics themselves are tested.
+
+Notes on the samples:
+
+- **Colour.** The `color` channel sends `h,s,b`. Sending `OFF` or `ON` to the Color item sets that colour's own
+  brightness to 0 or 100; to dim the clock, use the brightness item.
+- **Solar surplus.** Link your existing surplus item to the `surplus` channel with `profile="system:follow"`, as shown
+  in the items file; no rule is needed. The clock takes a plain number or a value with `W` or `kW`, so it should not
+  matter whether openHAB adds the unit. Other units are rejected. If your item counts import as positive, you need a
+  rule or a transformation to change the sign.
+- **Stale readings.** The clock shows "no data" after 10 minutes without a reading. If your source only updates the
+  item when the value changes, resend it from a timed rule.

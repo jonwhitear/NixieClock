@@ -13,7 +13,8 @@ from __future__ import print_function
 import os
 
 DEFAULT_BASE = 'nixieclock'
-COLOURS = ('red', 'green', 'blue')
+# Saved settings, each with a state topic <base>/<name> and a command topic <base>/<name>/set.
+SETTINGS = ('scene', 'colour', 'brightness', 'speed', 'hourly_sweep')
 
 
 def config_from_env(env=None):
@@ -42,10 +43,11 @@ def config_from_env(env=None):
 
 def state_messages(base, state):
     """Map the clock's settings dict to a list of (topic, payload) pairs."""
-    msgs = [(base + '/dutycycle/' + c, str(state[c])) for c in COLOURS]
+    msgs = [(base + '/' + name, str(state[name])) for name in SETTINGS]
     msgs.append((base + '/delay/on', str(state['on_delay'])))
     msgs.append((base + '/delay/off', str(state['off_delay'])))
     msgs.append((base + '/mode', state['mode']))
+    msgs.append((base + '/scenes', state['scenes']))
     return msgs
 
 
@@ -53,7 +55,13 @@ def parse_command(base, topic, payload):
     """Turn an incoming message into (type, key, raw_value), or None if the
     topic is not one of ours. Validation is left to the caller.
 
-    <base>/dutycycle/<red|green|blue|all>/set   0-100, or ON (=100) / OFF (=0)
+    <base>/scene/set                            scene name
+    <base>/colour/set                           h,s,b or RRGGBB
+    <base>/brightness/set                       0-100, or ON (=100) / OFF (=0)
+    <base>/speed/set                            percent, 10-400
+    <base>/hourly_sweep/set                     ON | OFF
+    <base>/alert/set                            alert name, or off
+    <base>/solar/surplus/set                    watts, negative = importing
     <base>/delay/<on|off>/set                   seconds
     <base>/mode/set                             normal | lowpower
     """
@@ -62,13 +70,10 @@ def parse_command(base, topic, payload):
         return None
     parts = topic[len(prefix):-len('/set')].split('/')
     payload = payload.strip()
-    if len(parts) == 2 and parts[0] == 'dutycycle':
-        upper = payload.upper()
-        if upper == 'ON':
-            payload = '100'
-        elif upper == 'OFF':
-            payload = '0'
-        return ('dutycycle', parts[1], payload)
+    if len(parts) == 1 and parts[0] in SETTINGS + ('alert',):
+        return (parts[0], None, payload)
+    if parts == ['solar', 'surplus']:
+        return ('surplus', None, payload)
     if len(parts) == 2 and parts[0] == 'delay':
         return ('delay', parts[1], payload)
     if parts == ['mode']:
@@ -154,9 +159,9 @@ class MqttBridge(object):
             print("MQTT: broker refused connection, code", rc)
             return
         print("MQTT: connected")
-        client.subscribe([(self.base + '/dutycycle/+/set', 1),
+        client.subscribe([(self.base + '/+/set', 1),
                           (self.base + '/delay/+/set', 1),
-                          (self.base + '/mode/set', 1)])
+                          (self.base + '/solar/surplus/set', 1)])
         client.publish(self.status_topic, 'online', qos=1, retain=True)
         self.publish_state()
 
