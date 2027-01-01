@@ -24,7 +24,7 @@ Settings are environment variables (credentials are never stored in the repo):
 | `NIXIE_MQTT_BASE` | `nixieclock` | Topic prefix (change it to run several clocks) |
 | `NIXIE_MQTT_CLIENT_ID` | `nixieclock` | Must be unique per client on the broker |
 
-Don't put the password straight in `rc.local` (world-readable). Keep it in a root-only file instead:
+Put the settings in `/etc/nixieclock.env`, which only root can read. The [service](../README.md#install) loads it:
 
 ```sh
 sudo sh -c 'umask 077; cat > /etc/nixieclock.env' <<'EOT'
@@ -32,10 +32,7 @@ NIXIE_MQTT_HOST=mosquitto.local
 NIXIE_MQTT_USER=nixieclock
 NIXIE_MQTT_PASSWORD=change-me
 EOT
-```
-and in `/etc/rc.local`:
-```sh
-( set -a; . /etc/nixieclock.env; set +a; exec python3 /home/jon/NixieClock/clock_queue.py ) &
+sudo systemctl restart nixieclock
 ```
 
 On Mosquitto, create the login with `mosquitto_passwd -c /etc/mosquitto/passwd nixieclock`. If you use ACLs, the
