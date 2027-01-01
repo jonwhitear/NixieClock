@@ -1,12 +1,14 @@
 # Repository layout
 
 ```
-clock_queue.py     The current, deployed clock (what rc.local runs).  <- the only "real" program
+clock_queue.py     The current, deployed clock (what the service runs).  <- the only "real" program
 nixie_mqtt.py      Optional MQTT bridge used by clock_queue.py (see docs/MQTT.md)
 backlight.py       Backlight effects and scenes used by clock_queue.py (see docs/SCENES.md)
 scenes.json        The shipped scenes and alerts. Your own go in nixieclock_scenes.json (ignored by git)
 tools/             preview_backlight.py plays a scene in the terminal (no hardware needed)
 tests/             Unit tests (fake RPi.GPIO, run anywhere): python3 -m unittest discover -s tests -v  (needs flask)
+nixieclock.service systemd unit that starts the clock at boot (see README.md)
+Hardware/          Board designs: pcb-v2/ (current) and v1/ (the original)
 archive/           Earlier iterations of the clock, kept for history only
 docs/              This documentation (docs/openhab/ has sample OpenHAB .things / .items)
 vendor/            Third-party code, kept locally for reference. IGNORED BY GIT, never commit it.
