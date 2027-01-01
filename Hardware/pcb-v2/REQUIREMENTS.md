@@ -15,7 +15,7 @@ Raspberry Pi that runs `clock_queue.py`.
 |---|----------|---|
 | 1 | **Revised:** a main board (tubes, anode/cathode drive, LED data buffer, HV supply) and a narrow LED board that plugs in behind it | owner |
 | 2 | Tubes on one side (top); everything else on the other (bottom). Exception: the LEDs (decision 11) | owner |
-| 3 | **Revised:** one external **5 V** supply (about 3 A; 5.1 V preferred) powers everything, including the Pi and the high voltage. No 12 V rail and no buck converter | owner |
+| 3 | **Revised:** one external supply with **5 V and 12 V outputs (2 A each)**. 5 V powers the board and the Pi; 12 V goes straight to the HV module. No buck converter | owner |
 | 4 | Six IN-12 tubes, each with its own RGB LED below the base. **Revised:** addressable LEDs (APA106 / PL9823 type), chained on one data line | owner |
 | 5 | Design in KiCad (9.0.7 is installed; the old KiCad files are v5 and only partial) | owner |
 | 6 | Fabricate with PCBWay's prototype service; multilayer is available | owner |
@@ -24,10 +24,13 @@ Raspberry Pi that runs `clock_queue.py`.
 | 9 | Board sits on the Pi (stacked header), provided the above holds | owner |
 | 10 | Keep the K155ID1 (existing stock) | owner |
 | 11 | **Revised:** LEDs light from the **tube side**, reaching through holes in the main board from the LED board. No bezels | owner |
-| 12 | **Revised:** rev 1 uses a **plug-in HV module** (5 V in, ~180 V out) on a through-hole footprint, not a discrete boost on the board. No verifiable through-hole reference design was found, and a failed HV section would waste the board. A discrete boost can be a later revision | owner |
+| 12 | **Revised:** rev 1 uses a **ready-made HV module** (MAX1771, 12 V in, 150-220 V adjustable) mounted off the board and wired to J2, not a discrete boost on the board | owner |
 | 13 | Pi model: **Raspberry Pi Zero 2 WH** (has Wi-Fi and a pre-soldered header) | owner |
 | 14 | The board is mounted **vertically**, tubes facing the case front, with plenty of depth behind. Only the board's length and width are constrained (150 x 65 mm) | owner |
 | 15 | KiCad **10.0.9** (being installed). Files are first written and checked with 9.0.7 and re-checked once 10 is installed | owner |
+
+**Decisions 3 and 12 replace the single-5 V, fixed-170 V plan.** Where the text below says otherwise (block diagram,
+power budget, HV module, open questions 1 and 3), [DESIGN.md](DESIGN.md) sections 1-3 are current.
 
 ## Block diagram
 
