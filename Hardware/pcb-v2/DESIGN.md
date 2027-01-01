@@ -18,35 +18,42 @@ All through-hole. Tubes on top; everything else on the bottom (LEDs excepted).
   polarity clearly on the silkscreen.
 - Check the TVS standoff voltage against the supply: a 6.8 V TVS (about 5.8 V standoff) leaves headroom for a 5.1-5.25 V
   supply *(verify the exact part)*.
-- A PTC adds some resistance (about 0.1 Ω class at 3 A *(verify)*), so use a 5.1 V supply and keep the input path short and wide.
+- A 2 A supply cannot trip a 3 A-hold PTC: with reversed polarity it is the supply's current limit that protects the
+  board, with the TVS conducting.
+- **12 V on J1 would damage things** (the TVS would conduct hard and the PTC would not trip). Label the 5 V and 12 V leads,
+  and check J1's lead with a meter before connecting it.
 
-## 2. 5 V rail (Pi + K155ID1 + LEDs + HV module)
+## 2. 5 V rail (Pi + K155ID1 + LEDs)
 
-The supply feeds the rail directly (no regulator). Budget about 2.2 A worst case: Pi Zero 2 W up to ~1.2 A, LEDs ~0.4 A at full white,
-ICs ~0.07 A, HV module ~0.5 A *(estimates)*. 5 V feeds header pins 2 and 4 (Pi power), the six LEDs, the LED level shifter, the
-three K155ID1 chips (100 nF decoupling each) and the HV module. The Pi's micro-USB power must stay unplugged; this is silkscreened next to
-the header.
+The supply's 5 V output feeds the rail directly (no regulator). Budget about 1.7 A worst case *(estimates)*: Pi Zero 2 W up
+to ~1.2 A, LEDs ~0.4 A at full white, ICs ~0.07 A. The supply is rated 2 A. The HV module runs from the 12 V output and
+is not on this rail. 5 V feeds header pins 2 and 4 (Pi power), the six LEDs, the LED level shifter and the three K155ID1
+chips (100 nF decoupling each). The Pi's micro-USB power must stay unplugged; this is silkscreened next to the header.
 
 ## 3. High voltage
 
-HV module (5-9 V in, 170 V out per the owner's product listing, **maximum output current not stated**) -> HV rail -> test point.
-The module is **not on the board**: it is mounted separately in the chassis and wired to a 4-way screw terminal, J2
-(1 power in, 2 GND, 3 ENABLE, 4 HV out; the HV terminal is last, with the ENABLE terminal next to GND).
-ENABLE on the module is active low (low = HV on, high = HV off). GPIO 19 (header pin 35, "HV_ON") drives it: high turns the
-HV on. A BC337 (QH1, base 1 k from the GPIO and 10 k to GND) pulls ENABLE low, and a 10 k pull-up (RH3) to the module's own
-supply holds ENABLE high, so the HV stays **off** whenever the GPIO is low or floating, including while the Pi boots. GPIO 19
-was chosen because GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*. `clock_queue.py` sets it high
-at startup, once both anode groups are off.
-The module's power comes from the +5V rail through J2 pin 1 (no jumper). To measure the module's current, put a meter in the
-J2 pin 1 wire; to feed it from a separate 5-9 V supply instead (if the 5 V rail turns out to sit too close to the module's
-5 V minimum), wire that supply to the module and leave J2 pin 1 unconnected.
+**Module** *(owner's listing; not yet bench tested)*: MAX1771 boost converter, **12 V input**, output adjustable
+150-220 V, SHDN pin (high = off), 39 x 29 x 12 mm. It is **not on the board**: it is mounted in the chassis. It replaces
+the earlier fixed 170 V, 5-9 V module.
 
-Risks with this module, to settle on the bench **before ordering the board**:
-- **Strike margin.** The IN-12 strikes at up to about 170 V *(secondary sources)*. A fixed 170 V output has no margin, so some
-  tubes may fail to ignite or flicker. Measure the actual output and test a real tube; check whether the module has an
-  adjustment (and whether it has to be set to 175-180 V).
-- **Input at the limit.** 5-9 V in with our rail at about 4.8-5.1 V after the PTC and connector. Test the module at the actual rail voltage.
-- **Output current.** We need about 8 mA (3 tubes x 2.5 mA) plus the bleeder; confirm the module can supply about 10 mA at 170 V.
+Wiring. The supply has 5 V and 12 V outputs, 2 A each.
+
+| From | To |
+|------|----|
+| Supply 12 V and its ground | Module power input, **direct** (not through the board) |
+| J2 pin 1 (+5 V) | **Leave empty. Never connect 12 V to J2** |
+| J2 pin 2 (GND) | Module ground |
+| J2 pin 3 (ENABLE) | Module SHDN |
+| J2 pin 4 (HV) | Module HV output, then on the board to the test point and anode switches |
+
+SHDN is high = off, which is what the board already does, so no copper changes. GPIO 19 (header pin 35, "HV_ON") drives
+a BC337 (QH1, base 1 k from the GPIO and 10 k to GND) that pulls SHDN low to turn the HV on. A 10 k pull-up (RH3) to the
+board's +5 V holds SHDN high otherwise, so the HV stays off while the GPIO is low or floating, including while the Pi
+boots. The MAX1771 reads SHDN as high from 1.6 V *(datasheet copies found by search; verify)*. `clock_queue.py` sets GPIO 19
+high at startup, once both anode groups are off. GPIO 9-27 default to pull-down at reset *(BCM283x documentation; verify)*.
+
+To check on the bench: the module has no jumper or resistor holding SHDN low (with J2 wired and GPIO 19 low, SHDN must
+read at least 1.6 V and the HV must be off). **Set the output to about 175 V with no tubes fitted** before first use.
 
 ## 4. Anode switches (2 groups: units, tens)
 
@@ -127,8 +134,8 @@ each dome forward to where it should sit, then solder the legs.
 **Leg order.** The owner's LEDs are numbered 1 data in, 2 +5 V, 3 GND, 4 data out, with the dome's flat on the leg 4
 side. The board uses KiCad's `NeoPixel_THT` symbol and wide-pin 5 mm footprint, which number the same legs from the
 other end: pad 1 (next to the flat) is data out, 2 GND, 3 +5 V, 4 data in. So pad *n* takes leg 5 - *n*, and the LED
-goes in with its flat on the silkscreen's flat. *(Verify before ordering)*: the flat side on a real part; also the
-data-high threshold, timing and colour order.
+goes in with its flat on the silkscreen's flat. The owner has confirmed
+that on the APA106 the flat marks data out. *(Still to verify)*: the data-high threshold, timing and colour order.
 
 The LED board's schematic is generated by `tools/gen_led_board.py`; `tools/check_led_board.py` (run with KiCad's Python)
 checks its wiring and that it lines up with the main board. The connector positions are chosen so that the two boards
